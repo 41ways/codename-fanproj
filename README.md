@@ -4,6 +4,8 @@
 
 **플레이** — https://jeopseon.41ways.workers.dev/
 
+**코드** — https://github.com/41ways/codename-fanproj
+
 ## 화면 흐름
 
 타이틀 → 방 고르기(이름, 새 방, 코드 입장, 열린 방 목록) → 대기실 → 작전판 → 결과(한 판 더)

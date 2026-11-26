@@ -2,7 +2,7 @@
 
 ## 상태
 
-- 로컬 git 저장소에만 있다. GitHub 저장소는 아직 안 만들었다. 이름은 정해 주면 만든다. 후보는 `jeopseon`.
+- GitHub: https://github.com/41ways/codename-fanproj (public)
 - 배포됨: https://jeopseon.41ways.workers.dev/ (Cloudflare Workers 무료 플랜, 결제 수단 없음). 실제 주소에서 비공개 방 + 봇 3명으로 한 판 끝까지 확인.
 - 테스트 21개 통과 (`npm test`): 엔진 11, 방 흐름·정보 유출 10.
 - 확인한 것
@@ -13,7 +13,7 @@
 
 ## 아침에 할 일
 
-1. 저장소 이름 정하기 → `gh repo create 41ways/<이름> --public --source . --push`
+1. ~~저장소 만들기~~ 완료 (codename-fanproj)
 2. 고친 뒤 다시 올릴 때: `/healthz`로 사람 확인 → `npx wrangler deploy`
 3. 사람 둘 이상이 실제 폰으로 한 판 (봇 말고)
 4. norara 허브에 카드 추가 (아래 조각). 추천 규칙: 새 게임은 `data-rec="1"`과 NEW, 다른 카드의 NEW는 떼고 순번을 민다.
@@ -25,7 +25,7 @@
   <p class="desc">팀장은 단어 하나, 숫자 하나. 암살자를 피해 우리 요원과 먼저 모두 접선하라.</p>
   <div class="acts">
     <a class="btn play" href="https://jeopseon.41ways.workers.dev/" target="_blank" rel="noopener noreferrer" data-ev="jeopseon-플레이">플레이</a>
-    <a class="btn" href="https://github.com/41ways/jeopseon" data-ev="jeopseon-코드">코드</a></div>
+    <a class="btn" href="https://github.com/41ways/codename-fanproj" data-ev="jeopseon-코드">코드</a></div>
 </article>
 ```
 
