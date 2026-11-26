@@ -541,6 +541,7 @@ function renderGame(ctx) {
       <aside class="side">
         <div class="turn ${ended ? g.winner : g.turn}"><img src="${EMBLEM[ended ? g.winner : g.turn]}" alt=""><small>${ended ? '작전 종료' : '현재 작전'}</small><strong>${ended ? W.name + ' 승리' : T.name}</strong><span class="step">${ended ? esc(g.reason) : g.phase === 'hint' ? '암호 정하는 중' : g.phase === 'guess' ? '접선 중' : '보너스 접선'}</span></div>
         ${action}
+        ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
         ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
         <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
         <section class="panel">
@@ -641,6 +642,7 @@ function bindGame(ctx) {
     $('hintWord').dataset.fresh = '1';
     ctx.act('hint', { w, n });
   };
+  app.querySelectorAll('[data-join-team]').forEach(b => (b.onclick = () => send({ t: 'team', team: b.dataset.joinTeam })));
   const jy = $('judgeYes'); if (jy) jy.onclick = () => ctx.act('judge', { yes: true });
   const jn = $('judgeNo'); if (jn) jn.onclick = () => ctx.act('judge', { yes: false });
   const ch = $('cancelHint'); if (ch) ch.onclick = () => ctx.act('cancel');
