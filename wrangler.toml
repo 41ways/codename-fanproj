@@ -1,0 +1,25 @@
+# 접선 — 방 하나에 Durable Object 하나. Cloudflare Workers 무료 플랜.
+# 무료 플랜은 SQLite 저장소 DO만 쓸 수 있다(new_sqlite_classes).
+# 연결은 WebSocket Hibernation으로 받으므로 아무도 손대지 않는 동안 방이 잠든다.
+name = "jeopseon"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/new", "/ws", "/rooms", "/healthz"]
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Lobby"]
