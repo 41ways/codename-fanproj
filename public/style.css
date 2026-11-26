@@ -300,3 +300,14 @@ details.fold[open] summary { margin-bottom: 8px; }
   .card .inner, .card.just .inner, .over-card .seal, .over-card > img, .flash, .board.shake { transition: none !important; animation: none !important; }
   .radio .msg::after { animation: none; }
 }
+
+/* 팀장 메모 */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 6px; border: 1px solid; }
+.chip.R { color: var(--red-ink); border-color: var(--red); background: rgba(210,59,48,.14); }
+.chip.B { color: var(--blue-ink); border-color: var(--blue); background: rgba(47,107,208,.14); }
+b.kill { color: #FF6A5E; }
+/* 카드 나눠주기 */
+.board.deal .card { animation: deal .55s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(var(--i) * 32ms); }
+@keyframes deal { from { opacity: 0; transform: translate(0, -40px) rotate(-8deg) scale(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .board.deal .card { animation: none; } }

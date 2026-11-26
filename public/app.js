@@ -264,7 +264,7 @@ function onState(st) {
   const g = st.game, pg = prev && prev.game;
   if (prev && prev.phase !== 'playing' && st.phase === 'playing') { V.hideOver = false; try { window.norara && st.host === st.me && window.norara.ev('start'); window.norara && window.norara.live(true); } catch {} }
   if (prev && prev.phase === 'playing' && st.phase === 'over') { V.hideOver = false; play('win'); try { window.norara && st.host === st.me && window.norara.ev('end'); window.norara && window.norara.live(false); } catch {} }
-  if (g && pg && g.turnNo !== pg.turnNo && st.phase === 'playing') play('turn');
+  if (g && pg && g.turnNo !== pg.turnNo && st.phase === 'playing') { const flipped = g.last !== pg.last; setTimeout(() => { play('turn'); flash(`${E.TEAM[g.turn].name} 차례`, g.turn); }, flipped ? 1500 : 0); }
   if (g && pg && g.hint && (!pg.hint || pg.turnNo !== g.turnNo)) play('radio');
   renderRoom();
 }
@@ -455,6 +455,9 @@ function renderGame(ctx) {
   }
   const myMark = local ? V.local.sel : (g.marks || {})[ctx.st?.me];
   const flipKey = g.last + ':' + g.log.length;
+  const dealId = local ? g.seed : ctx.st.code + ':' + ctx.st.round;
+  const deal = V.dealt !== dealId && !g.open.some(Boolean);
+  V.dealt = dealId;
   const justFlip = g.last >= 0 && V.flipSeen && V.flipSeen !== flipKey;
 
   // 지금 내가 할 일
@@ -505,6 +508,16 @@ function renderGame(ctx) {
     action = `<section class="panel"><div class="radio"><div class="rx"><span>대기 중</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg idle">암호 수신 대기</div></div></section>`;
   }
 
+  let capPanel = '';
+  if (P.seeKey && !ended) {
+    const t = local ? g.turn : ctx.me.team;
+    const left = g.words.filter((w, i) => !g.open[i] && g.key[i] === t);
+    const kill = g.words.find((w, i) => g.key[i] === 'A' && !g.open[i]);
+    const foe = g.words.filter((w, i) => !g.open[i] && g.key[i] === E.other(t)).length;
+    capPanel = `<section class="panel"><h3>팀장 메모 <span class="type t-${t}">${E.TEAM[t].short} ${left.length}명 남음</span></h3>
+      <div class="chips">${left.map(w => `<span class="chip ${t}">${esc(w)}</span>`).join('')}</div>
+      <p class="note">피할 낱말: <b class="kill">${esc(kill || '')}</b> · 상대 요원 ${foe}명 · 이 메모는 팀장에게만 보여요</p></section>`;
+  }
   const clueList = g.clues.slice().reverse().map(c => `<li><b class="${c.t}">${esc(c.w)} ${c.n}</b><span>${c.hits.length ? esc(c.hits.join(', ')) : '—'}${c.miss ? ` <em>✕ ${esc(c.miss.w)}</em>` : ''}</span></li>`).join('');
   const log = g.log.slice(0, 40).map(l => `<li><span class="who ${l.t}">${E.TEAM[l.t].short}</span><span class="txt">${esc(l.x)}</span></li>`).join('');
   const score = t => `<div class="score ${t} ${!ended && g.turn === t ? 'on' : ''}"><img src="${EMBLEM[t]}" alt=""><div><span class="n">${E.totalOf(g, t) - E.leftOf(g, t)}/${E.totalOf(g, t)}</span><small>${E.TEAM[t].name}${g.first === t ? ' · 선공' : ''}</small></div></div>`;
@@ -520,7 +533,7 @@ function renderGame(ctx) {
     if (myMark === i && !g.open[i]) cls.push('mine');
     if (justFlip && g.last === i) cls.push('just');
     const tags = (marksOn[i] || []).map(n => `<span>${esc(n)}</span>`).join('');
-    return `<button class="${cls.join(' ')}" data-i="${i}" aria-label="${esc(E.pos(i) + ' ' + w + (g.open[i] ? ', ' + E.ROLE[k] : ''))}">
+    return `<button class="${cls.join(' ')}" style="--i:${i}" data-i="${i}" aria-label="${esc(E.pos(i) + ' ' + w + (g.open[i] ? ', ' + E.ROLE[k] : ''))}">
       <span class="inner"><span class="face front"><span class="w">${esc(w)}</span></span><span class="face back k-${k}">${g.open[i] ? `<img src="${imgFor(k, i)}" alt="">` : ''}<span class="lbl">${esc(w)}</span></span></span>
       ${tags ? `<span class="marks">${tags}</span>` : ''}<span class="tip">${P.penalty ? '한 번 더: 보너스 접선' : '한 번 더 누르면 접선'}</span></button>`;
   }).join('');
@@ -536,11 +549,12 @@ function renderGame(ctx) {
       <div class="board-wrap ${P.seeKey || ended ? 'key' : ''}">
         <div class="banner ${ended ? g.winner : g.turn}"><span>${banner}</span><span class="t" id="tleft"></span></div>
         ${!local && st.deadline ? '<div class="tbar"><i id="tbar"></i></div>' : ''}
-        <div class="board ${locked ? 'locked' : ''}" id="board">${cards}</div>
+        <div class="board ${locked ? 'locked' : ''} ${deal ? 'deal' : ''}" id="board">${cards}</div>
       </div>
       <aside class="side">
         <div class="turn ${ended ? g.winner : g.turn}"><img src="${EMBLEM[ended ? g.winner : g.turn]}" alt=""><small>${ended ? '작전 종료' : '현재 작전'}</small><strong>${ended ? W.name + ' 승리' : T.name}</strong><span class="step">${ended ? esc(g.reason) : g.phase === 'hint' ? '암호 정하는 중' : g.phase === 'guess' ? '접선 중' : '보너스 접선'}</span></div>
         ${action}
+        ${capPanel}
         ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
         ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
         <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
@@ -708,7 +722,7 @@ function localCtx() {
       if (r && r.err) return toast(r.err);
       if (r && r.k) onFx('flip:' + r.k, r.k === turn);
       if (a === 'hint' && r && r.ok) play('radio');
-      if (g.turnNo !== before && !g.winner) play('turn');
+      if (g.turnNo !== before && !g.winner) setTimeout(() => { play('turn'); flash(`${E.TEAM[g.turn].name} 차례`, g.turn); }, r && r.k ? 1500 : 0);
       if (g.winner) setTimeout(() => play('win'), 600);
       V.local.sel = -1; saveLocal(); renderLocal();
     },
