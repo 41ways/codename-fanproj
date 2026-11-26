@@ -14,9 +14,12 @@
   --paper-ink: #2A2118;
   --focus: #FFD27A;
   --ok: #3FA86A;
-  --f-stamp: "Black Han Sans", "Gothic A1", system-ui, sans-serif;
-  --f-body: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-type: "Nanum Gothic Coding", ui-monospace, Menlo, monospace;
+  /* 글꼴: 누아르 영화 제목(명조 굵게) · 기밀 서류 타자기 · 무전기 단말 · 요원 수첩 본문 */
+  --f-stamp: "Nanum Myeongjo", "AppleMyungjo", serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-type: "Special Elite", "Nanum Gothic Coding", ui-monospace, Menlo, monospace;
+  --f-radio: "Share Tech Mono", "Nanum Gothic Coding", ui-monospace, Menlo, monospace;
+  --f-card: "Nanum Myeongjo", "AppleMyungjo", serif;
   --top: calc(52px + env(safe-area-inset-top, 0px));
 }
 * { box-sizing: border-box; }
@@ -70,11 +73,12 @@ img { max-width: 100%; }
 .field:focus { border-color: rgba(255,255,255,.4); outline: none; }
 .panel { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 16px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: grid; gap: 12px; align-content: start; min-width: 0; }
 .panel h2, .panel h3 { margin: 0; }
-.panel h3 { font-size: 13px; color: var(--dim); font-weight: 800; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+h1:not(.logo), h2 { font-family: var(--f-stamp); font-weight: 800; letter-spacing: -.01em; }
+.panel h3 { font-size: 13px; color: var(--dim); font-weight: 700; letter-spacing: .04em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .note { margin: 0; color: var(--dim); font-size: 13px; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > .grow { flex: 1 1 120px; }
-.logo { font-family: var(--f-stamp); font-weight: 400; line-height: .9; letter-spacing: .02em; display: inline-flex; gap: .04em; margin: 0; }
+.logo { font-family: var(--f-stamp); font-weight: 800; line-height: .9; letter-spacing: -.03em; display: inline-flex; gap: .04em; margin: 0; }
 .logo .a { color: var(--red); text-shadow: 0 0 .3em rgba(210,59,48,.55); }
 .logo .b { color: var(--blue); text-shadow: 0 0 .3em rgba(47,107,208,.55); }
 
@@ -91,7 +95,7 @@ img { max-width: 100%; }
 /* ───────── 방 고르기 ───────── */
 .pick { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); max-width: 980px; margin: 4vh auto 0; }
 @media (min-width: 860px) { .pick { grid-template-columns: 360px minmax(0, 1fr); align-items: start; } }
-.pick h1 { font-size: 26px; font-weight: 900; margin: 0; }
+.pick h1 { font-size: 26px; margin: 0; }
 .code-in { font-family: var(--f-type); font-weight: 700; font-size: 22px; letter-spacing: .35em; text-transform: uppercase; text-align: center; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--dim); }
 .check input { width: 18px; height: 18px; accent-color: var(--red); }
@@ -104,7 +108,7 @@ img { max-width: 100%; }
 
 /* ───────── 대기실 ───────── */
 .lobby-head { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; justify-content: space-between; margin: 6px 0 16px; }
-.lobby-head h1 { margin: 0; font-size: clamp(22px, 3.4vw, 30px); font-weight: 900; }
+.lobby-head h1 { margin: 0; font-size: clamp(22px, 3.4vw, 30px); }
 .codebox { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .codebox b { font-family: var(--f-type); font-size: 26px; letter-spacing: .3em; padding: 4px 6px 4px 14px; border-radius: 8px; background: rgba(0,0,0,.55); border: 1px solid var(--line); }
 .lobby-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
@@ -162,7 +166,7 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .hud .code { font-family: var(--f-type); font-size: 14px; letter-spacing: .22em; padding: 4px 9px; border-radius: 6px; background: rgba(0,0,0,.55); border: 1px solid var(--line); }
 .score { display: flex; align-items: center; gap: 9px; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(0,0,0,.6); border: 2px solid transparent; transition: border-color .25s, box-shadow .25s; }
 .score img { width: 34px; height: 34px; border-radius: 50%; }
-.score .n { font-family: var(--f-stamp); font-size: 22px; line-height: 1; }
+.score .n { font-family: var(--f-stamp); font-weight: 800; font-size: 22px; line-height: 1; }
 .score small { color: var(--dim); font-size: 11px; display: block; white-space: nowrap; }
 .score.R.on { border-color: var(--red); box-shadow: 0 0 22px rgba(210,59,48,.5); }
 .score.B.on { border-color: var(--blue); box-shadow: 0 0 22px rgba(47,107,208,.5); }
@@ -186,7 +190,7 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .card .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .2s ease; }
 .card .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 7px; overflow: hidden; }
 .card .front { background: #E4D6B8 url(img/word-card.webp) center / cover; box-shadow: 0 2px 0 #8F7C58, 0 10px 18px rgba(0,0,0,.55); display: grid; place-items: center; }
-.card .w { color: var(--paper-ink); font-weight: 900; font-size: clamp(12px, 2.05vw, 26px); letter-spacing: -.01em; line-height: 1.1; text-align: center; padding: 0 6%; word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: translateY(6%); }
+.card .w { color: var(--paper-ink); font-family: var(--f-card); font-weight: 800; font-size: clamp(12px, 2.05vw, 26px); letter-spacing: -.01em; line-height: 1.1; text-align: center; padding: 0 6%; word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: translateY(6%); }
 .card .back { transform: rotateY(180deg); background: #111; border: 3px solid; }
 .card .back img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; display: block; }
 .card .back .lbl { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px; font-size: clamp(9px, 1vw, 12px); font-weight: 800; text-align: center; background: linear-gradient(transparent, rgba(0,0,0,.88)); color: #fff; }
@@ -218,9 +222,9 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .turn.R { background: linear-gradient(120deg, var(--red), var(--red-deep)); }
 .turn.B { background: linear-gradient(120deg, var(--blue), var(--blue-deep)); }
 .turn small { opacity: .85; font-size: 12px; }
-.turn strong { font-family: var(--f-stamp); font-weight: 400; font-size: 26px; line-height: 1.1; }
+.turn strong { font-family: var(--f-stamp); font-weight: 800; font-size: 26px; line-height: 1.1; }
 .turn .step { font-size: 13px; font-weight: 700; }
-.radio { background: var(--radio); border: 1px solid #1C3326; border-radius: 10px; padding: 12px 14px; font-family: var(--f-type); color: var(--radio-ink); box-shadow: inset 0 0 24px rgba(124,240,164,.07); display: grid; gap: 6px; }
+.radio { background: var(--radio); border: 1px solid #1C3326; border-radius: 10px; padding: 12px 14px; font-family: var(--f-radio); color: var(--radio-ink); box-shadow: inset 0 0 24px rgba(124,240,164,.07); display: grid; gap: 6px; }
 .radio .rx { font-size: 11px; opacity: .7; display: flex; justify-content: space-between; gap: 8px; }
 .radio .msg { font-size: 28px; font-weight: 700; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; word-break: break-all; }
 .radio .msg.idle { font-size: 16px; opacity: .8; }
@@ -230,7 +234,7 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .tries i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--radio-ink); display: inline-block; }
 .tries i.used { background: var(--radio-ink); }
 .hint-form { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; }
-.hint-form .field { background: var(--radio); color: var(--radio-ink); border-color: #1C3326; font-family: var(--f-type); font-size: 18px; }
+.hint-form .field { background: var(--radio); color: var(--radio-ink); border-color: #1C3326; font-family: var(--f-radio); font-size: 18px; }
 .hint-form .btn { grid-column: 1 / -1; }
 .warnbox { border: 1px dashed #FFB74D; color: #FFCC80; border-radius: 9px; padding: 10px 12px; font-size: 13px; display: grid; gap: 8px; }
 .clues { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; max-height: 220px; overflow-y: auto; }
@@ -239,7 +243,7 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .clues b.R { color: var(--red-ink); } .clues b.B { color: var(--blue-ink); }
 .clues span { color: #C9CFD8; }
 .clues em { font-style: normal; color: #FF9C93; }
-.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; max-height: 180px; overflow-y: auto; font-family: var(--f-type); }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; max-height: 180px; overflow-y: auto; font-family: var(--f-radio); }
 .log li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 6px; }
 .log .who { font-weight: 700; } .log .who.R { color: var(--red-ink); } .log .who.B { color: var(--blue-ink); }
 .log .txt { color: #C9CFD8; }
@@ -248,7 +252,7 @@ details.fold summary { cursor: pointer; font-size: 13px; color: var(--dim); font
 details.fold[open] summary { margin-bottom: 8px; }
 
 /* 크게 뜨는 알림 (뒤집힌 카드 정체) */
-.flash { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 35; pointer-events: none; font-family: var(--f-stamp); font-size: clamp(30px, 7vw, 64px); padding: 10px 26px; border-radius: 14px; background: rgba(0,0,0,.72); border: 3px solid; animation: flash 1.4s ease forwards; white-space: nowrap; }
+.flash { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 35; pointer-events: none; font-family: var(--f-stamp); font-weight: 800; font-size: clamp(30px, 7vw, 64px); padding: 10px 26px; border-radius: 14px; background: rgba(0,0,0,.72); border: 3px solid; animation: flash 1.4s ease forwards; white-space: nowrap; }
 .flash.R { color: var(--red-ink); border-color: var(--red); } .flash.B { color: var(--blue-ink); border-color: var(--blue); }
 .flash.C { color: var(--civ); border-color: var(--civ); } .flash.A { color: #FF5A4E; border-color: #FF3B30; background: rgba(40,0,0,.85); }
 @keyframes flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%); } }
@@ -257,8 +261,8 @@ details.fold[open] summary { margin-bottom: 8px; }
 .over { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; overflow-y: auto; background: rgba(4,6,9,.76); backdrop-filter: blur(4px); padding: 20px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); }
 .over-card { width: min(560px, 100%); background: linear-gradient(170deg, #222B38, #12171E); border: 1px solid var(--line); border-radius: 16px; padding: 26px 22px 20px; text-align: center; display: grid; gap: 12px; justify-items: center; box-shadow: 0 40px 80px rgba(0,0,0,.6); }
 .over-card > img { width: 124px; height: 124px; border-radius: 50%; box-shadow: 0 10px 30px rgba(0,0,0,.6); animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
-.over-card .big { font-family: var(--f-stamp); font-size: clamp(36px, 9vw, 56px); line-height: 1; }
-.over-card .seal { font-family: var(--f-stamp); font-size: 20px; letter-spacing: .15em; border: 3px solid currentColor; padding: 2px 14px; border-radius: 6px; transform: rotate(-6deg); animation: stamp .45s cubic-bezier(.2,1.6,.4,1) both .25s; }
+.over-card .big { font-family: var(--f-stamp); font-weight: 800; font-size: clamp(36px, 9vw, 56px); line-height: 1; }
+.over-card .seal { font-family: var(--f-stamp); font-weight: 800; font-size: 20px; letter-spacing: .15em; border: 3px solid currentColor; padding: 2px 14px; border-radius: 6px; transform: rotate(-6deg); animation: stamp .45s cubic-bezier(.2,1.6,.4,1) both .25s; }
 .over-card p { margin: 0; color: #D4CEC3; }
 .recap { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; }
 .recap div { background: rgba(255,255,255,.04); border-radius: 10px; padding: 10px; font-size: 13px; min-width: 0; }
