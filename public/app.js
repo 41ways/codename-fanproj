@@ -166,7 +166,7 @@ function renderTitle() {
       <button class="btn big" id="rulesBtn">규칙 보기</button>
       <button class="btn big" id="localBtn">한 화면으로 하기</button>
     </div>
-    <p class="legal">접선은 비영리로 만든 팀 단어 연상 게임입니다. 게임 안의 그림은 모두 AI로 생성했습니다. 문의: gyolno2@naver.com</p>
+    <p class="legal">CODE:NAME은 비영리로 만든 팀 단어 연상 게임입니다. 게임 안의 그림은 모두 AI로 생성했습니다. 문의: gyolno2@naver.com</p>
   </section>`, 'title');
   if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const iris = document.createElement('div'); iris.className = 'intro'; document.body.appendChild(iris); setTimeout(() => iris.remove(), 1800);

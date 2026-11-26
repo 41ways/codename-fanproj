@@ -20,7 +20,7 @@
 
 ```html
 <article data-glyph="🕵️" data-cat="멀티 보드게임" data-rec="1" style="--gc:#7E1A14;--gc2:#2F6BD0" class="card">
-  <div class="head"><span class="glyph" aria-hidden="true">🕵️</span><span class="name">접선</span><span class="new">NEW</span>
+  <div class="head"><span class="glyph" aria-hidden="true">🕵️</span><span class="name">CODE:NAME</span><span class="new">NEW</span>
     <span class="tags"><span class="tag">보드게임</span><span class="tag">4–16인</span><span class="tag">온라인</span><span class="tag">팀전</span></span></div>
   <p class="desc">팀장은 단어 하나, 숫자 하나. 암살자를 피해 우리 요원과 먼저 모두 접선하라.</p>
   <div class="acts">
