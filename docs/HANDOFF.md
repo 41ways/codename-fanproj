@@ -3,7 +3,7 @@
 ## 상태
 
 - 로컬 git 저장소에만 있다. GitHub 저장소는 아직 안 만들었다. 이름은 정해 주면 만든다. 후보는 `jeopseon`.
-- Cloudflare에는 아직 안 올렸다. `npx wrangler deploy`는 자동 모드에서 막혀서, 아침에 직접 하거나 허락해 주면 한다. 올리면 주소는 `https://jeopseon.41ways.workers.dev/`. `wrangler whoami`는 로그인된 상태였다.
+- 배포됨: https://jeopseon.41ways.workers.dev/ (Cloudflare Workers 무료 플랜, 결제 수단 없음). 실제 주소에서 비공개 방 + 봇 3명으로 한 판 끝까지 확인.
 - 테스트 21개 통과 (`npm test`): 엔진 11, 방 흐름·정보 유출 10.
 - 확인한 것
   - 로컬 Node 서버와 `wrangler dev`(workerd, Durable Object 코드 경로) 둘 다에서 봇 3명과 한 판 끝까지 진행
@@ -14,7 +14,7 @@
 ## 아침에 할 일
 
 1. 저장소 이름 정하기 → `gh repo create 41ways/<이름> --public --source . --push`
-2. 배포: `npx wrangler deploy` → `/healthz` 확인
+2. 고친 뒤 다시 올릴 때: `/healthz`로 사람 확인 → `npx wrangler deploy`
 3. 사람 둘 이상이 실제 폰으로 한 판 (봇 말고)
 4. norara 허브에 카드 추가 (아래 조각). 추천 규칙: 새 게임은 `data-rec="1"`과 NEW, 다른 카드의 NEW는 떼고 순번을 민다.
 
