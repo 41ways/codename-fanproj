@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>접선 글꼴 후보</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Orbit&family=Bebas+Neue&family=Syncopate:wght@700&family=Oswald:wght@500;700&family=Michroma&family=Big+Shoulders+Stencil+Display:wght@800&family=Nanum+Myeongjo:wght@800&family=Special+Elite&family=Share+Tech+Mono&family=Nanum+Gothic+Coding:wght@700&display=swap">
+<style>
+@font-face { font-family: "SCoreDream"; font-weight: 900; src: url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-9Black.woff) format("woff"); }
+@font-face { font-family: "SCoreDream"; font-weight: 700; src: url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-7ExtraBold.woff) format("woff"); }
+@font-face { font-family: "Gmarket"; font-weight: 700; src: url(https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff) format("woff"); }
+@font-face { font-family: "Paperlogy"; font-weight: 900; src: url(https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-9Black.woff2) format("woff2"); }
+@font-face { font-family: "Paperlogy"; font-weight: 800; src: url(https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2) format("woff2"); }
+:root { --red: #D23B30; --blue: #2F6BD0; --ink: #EDE8DD; --gold: #D8B45A; --radio: #08130D; --radio-ink: #7CF0A4; }
+* { box-sizing: border-box; }
+html { background: #090C11; }
+body { margin: 0; color: var(--ink); font-family: system-ui, sans-serif; }
+.c { position: relative; width: 1100px; height: 560px; overflow: hidden; border-bottom: 2px solid #222; padding: 34px 44px; display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px;
+  background: linear-gradient(90deg, rgba(9,12,17,.92) 30%, rgba(9,12,17,.55)), url(../public/img/key-art.webp) center / cover; }
+.tag { position: absolute; right: 18px; top: 14px; font: 700 15px system-ui; background: rgba(0,0,0,.6); border: 1px solid #444; padding: 4px 12px; border-radius: 99px; }
+.kick { color: var(--gold); font-size: 13px; letter-spacing: .32em; }
+.logo { line-height: .95; margin: 14px 0 6px; display: flex; }
+.logo .a { color: var(--red); text-shadow: 0 0 .3em rgba(210,59,48,.55); } .logo .b { color: var(--blue); text-shadow: 0 0 .3em rgba(47,107,208,.55); }
+.sub { font-size: 18px; opacity: .9; max-width: 30ch; }
+.flash { display: inline-block; margin-top: 22px; font-size: 40px; padding: 6px 22px; border: 3px solid var(--blue); border-radius: 12px; background: rgba(0,0,0,.7); color: #7FAEFF; }
+.right { display: grid; align-content: start; gap: 16px; padding-top: 26px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card { aspect-ratio: 3/2; background: #E4D6B8 url(../public/img/word-card.webp) center / cover; border-radius: 7px; display: grid; place-items: center; color: #2A2118; font-size: 24px; box-shadow: 0 8px 16px rgba(0,0,0,.5); }
+.radio { background: var(--radio); border: 1px solid #1C3326; border-radius: 10px; padding: 12px 16px; color: var(--radio-ink); }
+.radio small { display: flex; justify-content: space-between; font-size: 12px; opacity: .8; letter-spacing: .1em; }
+.radio b { font-size: 34px; font-weight: 400; }
+.row { display: flex; gap: 12px; align-items: center; }
+.code { font-size: 26px; letter-spacing: .3em; padding: 4px 8px 4px 16px; border: 1px solid #333; background: rgba(0,0,0,.6); border-radius: 8px; }
+.score { font-size: 30px; } .score .r { color: #FF7468; } .score .bl { color: #7FAEFF; }
+.seal { display: inline-block; transform: rotate(-6deg); border: 3px solid #FF7468; color: #FF7468; padding: 2px 14px; border-radius: 6px; font-size: 22px; letter-spacing: .15em; }
+
+/* 1. 007 클래식 — 기하학 산스, 넓은 자간 */
+#c1 .kick, #c1 .code { font-family: "Syncopate"; font-weight: 700; }
+#c1 .logo, #c1 .flash, #c1 .seal, #c1 .score { font-family: "SCoreDream"; font-weight: 900; }
+#c1 .logo { font-size: 150px; letter-spacing: .12em; }
+#c1 .card { font-family: "SCoreDream"; font-weight: 700; letter-spacing: .06em; }
+#c1 .radio { font-family: "Share Tech Mono", "Nanum Gothic Coding"; }
+
+/* 2. 미션 — 길쭉한 포스터체 */
+#c2 .kick, #c2 .code { font-family: "Bebas Neue"; font-size: 18px; letter-spacing: .25em; } #c2 .code { font-size: 32px; }
+#c2 .logo, #c2 .flash, #c2 .seal, #c2 .score { font-family: "Do Hyeon"; }
+#c2 .logo { font-size: 200px; letter-spacing: -.02em; }
+#c2 .flash { font-size: 48px; }
+#c2 .card { font-family: "Do Hyeon"; font-size: 30px; }
+#c2 .radio { font-family: "Share Tech Mono", "Nanum Gothic Coding"; }
+
+/* 3. 모던 스릴러 — 단단한 블랙 산스, 좁은 자간 */
+#c3 .kick, #c3 .code { font-family: "Oswald"; font-weight: 700; letter-spacing: .3em; }
+#c3 .logo, #c3 .flash, #c3 .seal, #c3 .score { font-family: "Paperlogy"; font-weight: 900; }
+#c3 .logo { font-size: 170px; letter-spacing: -.05em; }
+#c3 .card { font-family: "Paperlogy"; font-weight: 800; }
+#c3 .radio { font-family: "Share Tech Mono", "Nanum Gothic Coding"; }
+
+/* 4. 가젯 HUD — 테크 */
+#c4 .kick, #c4 .code { font-family: "Michroma"; font-size: 12px; letter-spacing: .3em; } #c4 .code { font-size: 22px; }
+#c4 .logo, #c4 .flash, #c4 .seal, #c4 .score { font-family: "Orbit"; }
+#c4 .logo { font-size: 160px; letter-spacing: .08em; }
+#c4 .card { font-family: "Orbit"; }
+#c4 .radio { font-family: "Orbit"; }
+
+/* 5. 기밀 스텐실 — 넓은 산스 + 스텐실 영문 */
+#c5 .kick, #c5 .code { font-family: "Big Shoulders Stencil Display"; font-weight: 800; font-size: 18px; letter-spacing: .3em; } #c5 .code { font-size: 32px; }
+#c5 .logo, #c5 .flash, #c5 .seal, #c5 .score { font-family: "Gmarket"; font-weight: 700; }
+#c5 .logo { font-size: 150px; letter-spacing: .04em; }
+#c5 .card { font-family: "Gmarket"; font-weight: 700; font-size: 22px; }
+#c5 .radio { font-family: "Share Tech Mono", "Nanum Gothic Coding"; }
+
+/* 0. 지금 */
+#c0 .kick, #c0 .code { font-family: "Special Elite"; }
+#c0 .logo, #c0 .flash, #c0 .seal, #c0 .score, #c0 .card { font-family: "Nanum Myeongjo"; font-weight: 800; }
+#c0 .logo { font-size: 160px; letter-spacing: -.03em; }
+#c0 .radio { font-family: "Share Tech Mono", "Nanum Gothic Coding"; }
+</style></head><body>
+<template id="t">
+  <div class="left">
+    <div class="kick">TWO TEAMS · ONE WORD · NO MISTAKES</div>
+    <div class="logo"><span class="a">접</span><span class="b">선</span></div>
+    <div class="sub">팀장만 요원의 위치를 안다. 말할 수 있는 건 단어 하나와 숫자 하나.</div>
+    <div class="flash">파란 팀 차례</div>
+  </div>
+  <div class="right">
+    <div class="row"><span class="code">3BAB</span><span class="score"><span class="r">3/9</span> · <span class="bl">5/8</span></span></div>
+    <div class="cards"><div class="card">다락방</div><div class="card">여권</div><div class="card">놀이공원</div></div>
+    <div class="radio"><small><span>수신 · 빨간 팀 팀장</span><span>CH-07</span></small><b>비밀 2</b></div>
+    <div><span class="seal">작전 성공</span></div>
+  </div>
+</template>
+<section class="c" id="c1"><span class="tag">1 · 007 클래식</span></section>
+<section class="c" id="c2"><span class="tag">2 · 미션 포스터</span></section>
+<section class="c" id="c3"><span class="tag">3 · 모던 스릴러</span></section>
+<section class="c" id="c4"><span class="tag">4 · 가젯 HUD</span></section>
+<section class="c" id="c5"><span class="tag">5 · 기밀 스텐실</span></section>
+<section class="c" id="c0"><span class="tag">0 · 지금 (명조)</span></section>
+<script>for (const s of document.querySelectorAll('.c')) s.append(document.getElementById('t').content.cloneNode(true));</script>
+</body></html>

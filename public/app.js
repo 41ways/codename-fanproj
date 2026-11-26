@@ -58,9 +58,35 @@ setMute(V.muted);
 /* ───────── 알림 ───────── */
 let toastT;
 function toast(msg) { if (!msg) return; const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 3000); }
-function flash(text, cls) {
-  const d = document.createElement('div'); d.className = 'flash ' + cls; d.textContent = text;
+function flash(text, cls, sub) {
+  const d = document.createElement('div'); d.className = 'flash ' + cls;
+  d.innerHTML = (sub ? `<small>${esc(sub)}</small>` : '') + esc(text);
   document.body.appendChild(d); setTimeout(() => d.remove(), 1500);
+}
+// 차례 전환: 화면을 가로지르는 띠
+function band(t) {
+  play('turn');
+  const d = document.createElement('div'); d.className = 'band ' + t; d.setAttribute('role', 'status');
+  d.innerHTML = `<small>${t === 'R' ? 'RED' : 'BLUE'} TEAM · YOUR MOVE</small><b>${esc(E.TEAM[t].name)} 차례</b>`;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1700);
+}
+function alarm() {
+  const d = document.createElement('div'); d.className = 'alarm'; document.body.appendChild(d); setTimeout(() => d.remove(), 1700);
+  const b = $('board'); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+}
+// 무전 해독: 새 암호가 오면 글자가 잠깐 뒤섞였다가 맞춰진다
+const GLYPH = '가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#%&@';
+function decode() {
+  const m = app.querySelector('[data-decode]'); if (!m || m.dataset.decode === V.decoded) return;
+  V.decoded = m.dataset.decode;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = m.querySelector('span'), want = el.textContent; let f = 0; const N = 14;
+  m.classList.add('decoding');
+  const t = setInterval(() => {
+    f++; const keep = Math.floor(want.length * f / N);
+    el.textContent = [...want].map((c, i) => i < keep ? c : GLYPH[Math.random() * GLYPH.length | 0]).join('');
+    if (f >= N || !el.isConnected) { clearInterval(t); el.textContent = want; m.classList.remove('decoding'); }
+  }, 45);
 }
 
 /* 다시 그려도 입력 중인 글자·커서·스크롤이 남도록 */
@@ -78,6 +104,7 @@ function paint(html, sceneCls) {
   document.querySelectorAll('[data-keep-scroll]').forEach(el => {
     const s = scroll[el.id]; el.scrollTop = !s || s[1] ? el.scrollHeight : s[0];
   });
+  decode();
 }
 
 /* ───────── 모달 ───────── */
@@ -126,9 +153,12 @@ $('helpBtn').onclick = () => modal(rulesHTML());
 /* ───────── 타이틀 ───────── */
 function renderTitle() {
   V.screen = 'title'; stopRooms();
-  paint(`<section class="title">
-    <span class="kicker">TWO TEAMS · ONE WORD · NO MISTAKES</span>
-    <h1 class="logo" aria-label="접선"><span class="a">접</span><span class="b">선</span></h1>
+  const first = !V.introDone; V.introDone = true;
+  const KICK = 'TWO TEAMS · ONE WORD · NO MISTAKES';
+  paint(`<div class="fx-rain" aria-hidden="true"></div><div class="fx-beam" aria-hidden="true"></div>
+  <section class="title ${first ? '' : 'again'}">
+    <span class="kicker" id="kicker" aria-label="${KICK}">${first ? '' : KICK}</span>
+    <h1 class="logo ${first ? 'in' : ''}" aria-label="접선"><span class="a">접</span><span class="b">선</span><span class="secret" aria-hidden="true">TOP SECRET</span></h1>
     <p class="sub">팀장만 요원의 위치를 안다. 말할 수 있는 건 단어 하나와 숫자 하나. 암살자를 피해 우리 요원과 먼저 모두 접선하라.</p>
     <div class="facts"><span>4~16인 온라인</span><span>방 코드로 초대</span><span>한 화면으로도 가능</span></div>
     <div class="cta">
@@ -138,6 +168,11 @@ function renderTitle() {
     </div>
     <p class="legal">접선은 비영리로 만든 팀 단어 연상 게임입니다. 게임 안의 그림은 모두 AI로 생성했습니다. 문의: gyolno2@naver.com</p>
   </section>`, 'title');
+  if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const iris = document.createElement('div'); iris.className = 'intro'; document.body.appendChild(iris); setTimeout(() => iris.remove(), 1800);
+    const k = $('kicker'); let i = 0;
+    setTimeout(() => { const t = setInterval(() => { if (!k.isConnected || i >= KICK.length) { clearInterval(t); if (k.isConnected) k.textContent = KICK; return; } k.innerHTML = esc(KICK.slice(0, ++i)) + '<span class="caret"></span>'; }, 38); }, 500);
+  } else if (first) $('kicker').textContent = KICK;
   $('startBtn').onclick = () => renderPick();
   $('rulesBtn').onclick = () => modal(rulesHTML());
   $('localBtn').onclick = () => startLocal();
@@ -149,7 +184,8 @@ function renderPick(prefill = '') {
   const rows = V.rooms.length ? V.rooms.map(r => `<div class="room-row"><div style="min-width:0"><b>${esc(r.title || '작전실')}${r.phase !== 'lobby' ? '<span class="pill play">작전 중</span>' : ''}</b><small class="type">${esc(r.code)} · ${r.n}명 · 방장 ${esc(r.host)}</small></div><button class="btn sm" data-join="${esc(r.code)}">${r.phase === 'lobby' ? '입장' : '관전'}</button></div>`).join('')
     : '<p class="note">지금 열린 공개 방이 없어요. 방을 만들고 코드를 친구에게 알려 주세요.</p>';
   paint(`<div class="pick">
-    <section class="panel">
+    <section class="panel file" data-file="FORM 27-B">
+      <span class="eyebrow">Agent check-in</span>
       <h1>작전 참가</h1>
       <label class="note" for="nameIn">이름</label>
       <input id="nameIn" class="field" maxlength="12" placeholder="예) 김요원" value="${esc(V.name)}" autocomplete="off">
@@ -158,7 +194,8 @@ function renderPick(prefill = '') {
       <div class="row"><input id="codeIn" class="field code-in grow" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(prefill)}"><button class="btn" id="joinBtn">코드로 입장</button></div>
       <button class="btn" id="backBtn">처음으로</button>
     </section>
-    <section class="panel">
+    <section class="panel file" data-file="LIVE">
+      <span class="eyebrow">Open channels</span>
       <h3>열린 방 <span class="type">${V.rooms.length}</span></h3>
       <div class="rooms">${rows}</div>
     </section>
@@ -263,8 +300,8 @@ function onState(st) {
   // 판 흐름 소리·통계
   const g = st.game, pg = prev && prev.game;
   if (prev && prev.phase !== 'playing' && st.phase === 'playing') { V.hideOver = false; try { window.norara && st.host === st.me && window.norara.ev('start'); window.norara && window.norara.live(true); } catch {} }
-  if (prev && prev.phase === 'playing' && st.phase === 'over') { V.hideOver = false; play('win'); try { window.norara && st.host === st.me && window.norara.ev('end'); window.norara && window.norara.live(false); } catch {} }
-  if (g && pg && g.turnNo !== pg.turnNo && st.phase === 'playing') { const flipped = g.last !== pg.last; setTimeout(() => { play('turn'); flash(`${E.TEAM[g.turn].name} 차례`, g.turn); }, flipped ? 1500 : 0); }
+  if (prev && prev.phase === 'playing' && st.phase === 'over') { V.hideOver = false; holdOver(); try { window.norara && st.host === st.me && window.norara.ev('end'); window.norara && window.norara.live(false); } catch {} }
+  if (g && pg && g.turnNo !== pg.turnNo && st.phase === 'playing') { const flipped = g.last !== pg.last; setTimeout(() => band(g.turn), flipped ? 1500 : 0); }
   if (g && pg && g.hint && (!pg.hint || pg.turnNo !== g.turnNo)) play('radio');
   renderRoom();
 }
@@ -273,7 +310,7 @@ function onFx(fx, good) {
     const k = fx.slice(5);
     if (good === undefined) good = !!(V.st && V.st.game && k === V.st.game.turn);
     play('flip');
-    setTimeout(() => { play(k === 'A' ? 'kill' : k === 'C' ? 'civ' : good ? 'good' : 'bad'); flash(E.ROLE[k], k); }, 380);
+    setTimeout(() => { play(k === 'A' ? 'kill' : k === 'C' ? 'civ' : good ? 'good' : 'bad'); flash(E.ROLE[k], k, k === 'A' ? 'ASSASSIN' : k === 'C' ? 'CIVILIAN' : good ? 'CONTACT CONFIRMED' : 'WRONG CONTACT'); if (k === 'A') alarm(); }, 380);
   } else if (fx === 'foul') { play('foul'); const b = $('board'); if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); } }
 }
 
@@ -336,11 +373,11 @@ function renderLobby(st) {
   const me = st.players.find(p => p.pid === st.me) || {};
   const isHost = st.host === st.me;
   const by = t => st.players.filter(p => (p.team || '') === t).sort((a, b) => (b.cap - a.cap));
-  const li = p => `<li class="${p.on ? '' : 'off'} ${isHost && p.pid !== st.me ? 'click' : ''}" data-p="${esc(p.pid)}"><span class="dot" title="${p.on ? '접속 중' : '연결 끊김'}"></span><span class="nm">${esc(p.name)}</span>${p.cap ? '<span class="badge">팀장</span>' : ''}${p.pid === st.host ? '<span class="badge host">방장</span>' : ''}${p.pid === st.me ? '<span class="badge me">나</span>' : ''}</li>`;
+  const li = (p, i) => `<li class="${p.on ? '' : 'off'} ${isHost && p.pid !== st.me ? 'click' : ''}" data-p="${esc(p.pid)}"><span class="dot" title="${p.on ? '접속 중' : '연결 끊김'}"></span><span class="no">${p.team ? p.team + '-' + String(i + 1).padStart(2, '0') : '--'}</span><span class="nm">${esc(p.name)}</span>${p.cap ? '<span class="badge">팀장</span>' : ''}${p.pid === st.host ? '<span class="badge host">방장</span>' : ''}${p.pid === st.me ? '<span class="badge me">나</span>' : ''}</li>`;
   const col = t => {
     const list = by(t), mine = me.team === t;
     return `<section class="panel team-col ${t}">
-      <div class="team-top"><img src="${EMBLEM[t]}" alt=""><div><h2 class="t-${t}">${E.TEAM[t].name}</h2><span class="note">${list.length}명 · ${list.some(p => p.cap) ? '팀장 있음' : '팀장 없음'}</span></div></div>
+      <div class="team-top"><img src="${EMBLEM[t]}" alt=""><div><span class="eyebrow ${t}">Squad ${t === 'R' ? 'red' : 'blue'}</span><h2 class="t-${t}">${E.TEAM[t].name}</h2><span class="note">${list.length}명 · ${list.some(p => p.cap) ? '팀장 있음' : '팀장 없음'}</span></div></div>
       <ul class="plist">${list.map(li).join('') || '<li><span class="nm note">아직 아무도 없어요</span></li>'}</ul>
       <div class="row">
         <button class="btn ${t} grow" data-team="${t}" ${mine ? 'disabled' : ''}>${mine ? '이 팀에 있어요' : '이 팀으로'}</button>
@@ -356,14 +393,14 @@ function renderLobby(st) {
   const [chatOk, chatWhy] = chatRule(st);
   paint(`
     <div class="lobby-head">
-      <div><span class="note">대기실${c.priv ? ' · 비공개' : ''}</span><h1>${esc(st.title)}</h1></div>
+      <div><span class="eyebrow">Briefing room${c.priv ? ' · private' : ''}</span><h1>${esc(st.title)}</h1></div>
       <div class="codebox"><span class="note">방 코드</span><b>${esc(st.code)}</b><button class="btn sm" id="copyBtn">초대 링크 복사</button></div>
       <button class="btn" id="leaveBtn">나가기</button>
     </div>
     <div class="lobby-grid">
       ${col('R')}${col('B')}
       <div class="side-col">
-        <section class="panel">
+        <section class="panel file" data-file="OPS">
           <h3>작전 준비 ${isHost ? '' : '<span class="note">방장이 정해요</span>'}</h3>
           ${idle.length ? `<div><p class="note" style="margin-bottom:6px">아직 팀을 안 고른 사람</p><ul class="plist">${idle.map(li).join('')}</ul></div>` : ''}
           ${isHost ? `<div class="row"><button class="btn grow" id="autoBtn">자동으로 팀 나누기</button></div>` : ''}
@@ -499,7 +536,7 @@ function renderGame(ctx) {
     const max = g.hint ? g.hint.n + 1 : 0;
     const dots = Array.from({ length: max }, (_, j) => `<i class="${j < g.tried ? 'used' : ''}"></i>`).join('');
     action = `<section class="panel ${g.phase === 'penalty' ? 'penalty' : ''}">
-      ${g.hint ? `<div class="radio"><div class="rx"><span>수신 · ${esc(ctx.capName(g.turn))}</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg"><span>${esc(g.hint.w)}</span><span>${g.hint.n}</span></div></div>
+      ${g.hint ? `<div class="radio"><div class="rx"><span><span class="sig"><i></i><i></i><i></i></span>수신 · ${esc(ctx.capName(g.turn))}</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg" data-decode="${g.turnNo}:${esc(g.hint.w)}"><span>${esc(g.hint.w)}</span><span>${g.hint.n}</span></div></div>
       <div class="tries">${dots}<span>최대 ${max}번 중 ${g.tried}번 접선</span></div>` : ''}
       ${P.guess ? `<div class="row"><button class="btn grow" id="stopBtn" ${g.tried < 1 ? 'disabled' : ''}>접선 중단</button></div>${g.tried < 1 ? '<p class="note">최소 한 번은 골라야 차례를 넘길 수 있어요.</p>' : ''}` : ''}
       ${P.penalty ? '<div class="row"><button class="btn grow" id="autoBonus">아무 요원이나 하나</button></div>' : ''}
@@ -575,13 +612,18 @@ function renderGame(ctx) {
       </aside>
     </div>
     ${!local ? fabHTML(st) : ''}
-    ${ended && !V.hideOver ? overHTML(ctx) : ''}`, 'table');
+    ${ended && !V.hideOver && !(V.overWait > Date.now()) ? overHTML(ctx) : ''}`, 'table');
   V.flipSeen = flipKey;
   bindGame(ctx);
   if (!local) { bindChat(); bindFab(); bindPlayersInGame(ctx); }
   tickTimer();
 }
 
+// 판이 끝나면 마지막 카드 연출을 먼저 보여 주고 결과는 잠깐 뒤에
+function holdOver() {
+  V.overWait = Date.now() + 1900;
+  setTimeout(() => { play('win'); if (V.screen === 'room') renderRoom(); else if (V.screen === 'local') renderLocal(); }, 1950);
+}
 function overHTML(ctx) {
   const g = ctx.g, W = E.TEAM[g.winner];
   const recap = t => {
@@ -590,11 +632,13 @@ function overHTML(ctx) {
     return `<div><b class="t-${t}">${E.TEAM[t].name} · 찾은 요원 ${E.totalOf(g, t) - E.leftOf(g, t)}/${E.totalOf(g, t)}</b>${cs.length ? cs.map(c => `${esc(c.w)} ${c.n} → ${c.hits.length}명`).join('<br>') : '보낸 암호 없음'}${cs.length ? `<br><span class="note">암호 ${cs.length}번, 한 번에 평균 ${(hits / cs.length).toFixed(1)}명</span>` : ''}</div>`;
   };
   const host = !ctx.local && ctx.host;
-  return `<div class="over" id="over"><div class="over-card">
+  return `<div class="over" id="over"><div class="over-card ${g.winner}">
+    <span class="eyebrow">Mission report · case closed</span>
     <img src="${EMBLEM[g.winner]}" alt="">
     <span class="seal t-${g.winner}">${/암살자/.test(g.reason) ? '암살 성공' : '임무 완료'}</span>
     <div class="big t-${g.winner}">${W.name} 승리</div>
     <p>${esc(g.reason)}</p>
+    <div class="redact" aria-hidden="true"><i style="width:74px"></i><i style="width:38px"></i><i style="width:120px"></i><i style="width:56px"></i></div>
     <div class="recap">${recap('R')}${recap('B')}</div>
     <div class="row" style="justify-content:center">
       ${ctx.local ? '<button class="btn go" id="againLocal">새 판</button>' : host ? '<button class="btn go" id="again">한 판 더</button><button class="btn" id="againRot">팀장 돌려서 한 판 더</button>' : '<span class="note">방장이 다음 판을 준비해요.</span>'}
@@ -722,8 +766,8 @@ function localCtx() {
       if (r && r.err) return toast(r.err);
       if (r && r.k) onFx('flip:' + r.k, r.k === turn);
       if (a === 'hint' && r && r.ok) play('radio');
-      if (g.turnNo !== before && !g.winner) setTimeout(() => { play('turn'); flash(`${E.TEAM[g.turn].name} 차례`, g.turn); }, r && r.k ? 1500 : 0);
-      if (g.winner) setTimeout(() => play('win'), 600);
+      if (g.turnNo !== before && !g.winner) setTimeout(() => band(g.turn), r && r.k ? 1500 : 0);
+      if (g.winner) holdOver();
       V.local.sel = -1; saveLocal(); renderLocal();
     },
   };
