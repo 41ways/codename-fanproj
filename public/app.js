@@ -344,7 +344,7 @@ function renderLobby(st) {
       <ul class="plist">${list.map(li).join('') || '<li><span class="nm note">아직 아무도 없어요</span></li>'}</ul>
       <div class="row">
         <button class="btn ${t} grow" data-team="${t}" ${mine ? 'disabled' : ''}>${mine ? '이 팀에 있어요' : '이 팀으로'}</button>
-        <button class="btn grow" data-cap="${t}" ${mine && !me.cap ? '' : 'disabled'}>${mine && me.cap ? '내가 팀장' : '팀장 맡기'}</button>
+        <button class="btn grow" data-cap="${t}" ${mine ? '' : 'disabled'}>${mine && me.cap ? '팀장 내려놓기' : '팀장 맡기'}</button>
       </div>
     </section>`;
   };
@@ -383,7 +383,7 @@ function renderLobby(st) {
   $('leaveBtn').onclick = () => leaveRoom();
   $('copyBtn').onclick = () => copy(invite, '초대 링크를 복사했어요.');
   app.querySelectorAll('[data-team]').forEach(b => (b.onclick = () => send({ t: 'team', team: b.dataset.team })));
-  app.querySelectorAll('[data-cap]').forEach(b => (b.onclick = () => send({ t: 'cap' })));
+  app.querySelectorAll('[data-cap]').forEach(b => (b.onclick = () => send({ t: 'cap', on: !me.cap })));
   app.querySelectorAll('[data-tog]').forEach(b => (b.onclick = () => send({ t: 'cfg', cfg: { [b.dataset.tog]: !c[b.dataset.tog] } })));
   app.querySelectorAll('[data-seg]').forEach(b => (b.onclick = () => send({ t: 'cfg', cfg: { [b.dataset.seg]: b.dataset.seg === 'timer' ? Number(b.dataset.v) : b.dataset.v } })));
   const cs = $('customSave'); if (cs) cs.onclick = () => { const v = $('customIn').value; send({ t: 'cfg', cfg: { custom: v } }); toast(`낱말 ${parseCustom(v).length}개를 저장했어요.`); };
@@ -396,14 +396,19 @@ function bindPlayers(st) {
   if (st.host !== st.me) return;
   app.querySelectorAll('li[data-p]').forEach(li => (li.onclick = () => {
     const p = st.players.find(x => x.pid === li.dataset.p); if (!p || p.pid === st.me) return;
-    modal(`<h2>${esc(p.name)}</h2><p class="note">${p.team ? E.TEAM[p.team].name + (p.cap ? ' 팀장' : ' 요원') : '팀 없음'} · ${p.on ? '접속 중' : '연결 끊김'}</p>
-      <div class="row">
-        ${p.team && !p.cap ? '<button class="btn grow" data-a="capset">팀장으로 정하기</button>' : ''}
-        <button class="btn grow" data-a="host">방장 넘기기</button>
-        <button class="btn warn grow" data-a="kick">내보내기</button>
-        <button class="btn grow" data-close>닫기</button>
-      </div>`, m => m.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => { send({ t: b.dataset.a, pid: p.pid }); closeModal(); })));
+    playerMenu(p, st);
   }));
+}
+function playerMenu(p, st) {
+  const live = st.phase === 'playing';
+  const moves = ['R', 'B', ''].filter(t => t !== (p.team || '') && !(live && p.cap))
+    .map(t => `<button class="btn grow" data-move="${t}">${t ? E.TEAM[t].name + '으로' : '관전으로'}</button>`).join('');
+  modal(`<h2>${esc(p.name)}</h2><p class="note">${p.team ? E.TEAM[p.team].name + (p.cap ? ' 팀장' : ' 요원') : '팀 없음'} · ${p.on ? '접속 중' : '연결 끊김'}</p>
+    <div class="row">${p.team && !p.cap ? '<button class="btn grow" data-a="capset">팀장으로 정하기</button>' : ''}${moves}</div>
+    <div class="row">${p.pid === st.me ? '' : '<button class="btn grow" data-a="host">방장 넘기기</button><button class="btn warn grow" data-a="kick">내보내기</button>'}<button class="btn grow" data-close>닫기</button></div>`, m => {
+    m.querySelectorAll('[data-a]').forEach(b => (b.onclick = () => { send({ t: b.dataset.a, pid: p.pid }); closeModal(); }));
+    m.querySelectorAll('[data-move]').forEach(b => (b.onclick = () => { send({ t: 'move', pid: p.pid, team: b.dataset.move }); closeModal(); }));
+  });
 }
 async function copy(text, ok) {
   try { await navigator.clipboard.writeText(text); toast(ok); } catch { toast(text); }
@@ -432,7 +437,7 @@ function onlineCtx(st) {
       end: live && host,
     },
     capName: t => { const c = capOf(t); return c ? `${E.TEAM[t].name} 팀장 ${c.name}` : `${E.TEAM[t].name} 팀장(없음)`; },
-    capMissing: t => !capOf(t),
+    capMissing: t => { const c = capOf(t); return !c ? 'none' : !c.on ? 'off' : ''; },
     deadline: st.deadline,
     act: (a, extra = {}) => send({ t: 'act', a, ...extra }),
   };
@@ -466,7 +471,8 @@ function renderGame(ctx) {
     else if (ctx.me && ctx.me.cap && ctx.me.team === g.turn) banner = `${h} — 팀원들이 고르는 중. 표정 관리!`;
     else banner = `${h} — ${T.name}이 고르는 중`;
   } else if (g.phase === 'penalty') banner = P.penalty ? '상대 반칙! 우리 요원 카드를 골라 바로 접선하세요' : `${T.name} 팀장이 보너스 접선을 고르는 중`;
-  if (!ended && !local && ctx.capMissing(g.turn)) banner += ` · ${T.name} 팀장이 없어요. 방장이 이름을 눌러 정해 주세요`;
+  const miss = !ended && !local && ctx.capMissing(g.turn);
+  if (miss) banner += ` · ${T.name} 팀장${miss === 'off' ? ' 연결이 끊겼어요' : '이 없어요'}. 방장이 '사람들'에서 다른 팀장을 정해 주세요`;
 
   let action = '';
   if (!ended && P.hint) {
@@ -592,12 +598,11 @@ function bindPlayersInGame(ctx) {
   role.after(b);
   b.onclick = () => {
     const st = ctx.st;
-    const rows = st.players.map(p => `<li class="${p.on ? '' : 'off'} ${p.pid !== st.me ? 'click' : ''}" data-p="${esc(p.pid)}"><span class="dot"></span><span class="nm">${esc(p.name)}</span>${p.team ? `<span class="badge ${p.cap ? '' : 'me'}">${E.TEAM[p.team].short}${p.cap ? ' 팀장' : ''}</span>` : '<span class="badge me">관전</span>'}</li>`).join('');
+    const rows = st.players.map(p => `<li class="${p.on ? '' : 'off'} click" data-p="${esc(p.pid)}"><span class="dot"></span><span class="nm">${esc(p.name)}</span>${p.team ? `<span class="badge ${p.cap ? '' : 'me'}">${E.TEAM[p.team].short}${p.cap ? ' 팀장' : ''}</span>` : '<span class="badge me">관전</span>'}</li>`).join('');
     modal(`<h2>사람들</h2><p class="note">이름을 눌러 팀장으로 정하거나 내보낼 수 있어요.</p><ul class="plist">${rows}</ul><div class="row"><button class="btn grow" data-close>닫기</button></div>`, m => {
       m.querySelectorAll('li[data-p]').forEach(li => (li.onclick = () => {
-        const p = st.players.find(x => x.pid === li.dataset.p); if (!p || p.pid === st.me) return;
-        modal(`<h2>${esc(p.name)}</h2><div class="row">${p.team && !p.cap ? '<button class="btn grow" data-a="capset">팀장으로 정하기</button>' : ''}<button class="btn grow" data-a="host">방장 넘기기</button><button class="btn warn grow" data-a="kick">내보내기</button><button class="btn grow" data-close>닫기</button></div>`,
-          mm => mm.querySelectorAll('[data-a]').forEach(x => (x.onclick = () => { send({ t: x.dataset.a, pid: p.pid }); closeModal(); })));
+        const p = st.players.find(x => x.pid === li.dataset.p); if (!p) return;
+        playerMenu(p, st);
       }));
     });
   };

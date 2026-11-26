@@ -17,9 +17,18 @@ export class Room extends DurableObject {
     ctx.blockConcurrencyWhile(async () => {
       const s = await ctx.storage.get('s');
       this.core = s ? new RoomCore(s) : null;
+      // 배포·재시작으로 소켓이 끊겼는데 close 소식을 못 받은 사람은 끊긴 것으로 적는다 (유령 자리 방지)
+      if (this.core && this.reconcile()) { await this.save(); await this.schedule(); }
     });
     // 핑은 방을 깨우지 않고 답한다
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); } catch {}
+  }
+
+  reconcile() {
+    const live = this.online(), now = Date.now();
+    let changed = false;
+    for (const p of this.core.s.players) if (!p.off && !live.has(p.pid)) { p.off = now; changed = true; }
+    return changed;
   }
 
   who(ws) { try { return ws.deserializeAttachment() || {}; } catch { return {}; } }
@@ -148,7 +157,8 @@ export class Room extends DurableObject {
         await this.ctx.storage.deleteAll();
         return;
       }
-      if (this.core.tick(now)) { this.broadcast(); await this.save(); await this.report(); }
+      const fixed = this.reconcile();
+      if (this.core.tick(now) || fixed) { this.broadcast(); await this.save(); await this.report(); }
     } catch {}
     await this.schedule();
   }

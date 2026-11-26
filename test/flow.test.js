@@ -146,4 +146,13 @@ t('한 판 더: 지난 판 정리 + 팀장 돌리기', () => {
   assert.equal(R.core.get(R.ids['방장']).cap, false);
 });
 
+t('방장이 사람을 다른 팀으로 옮김, 게임 중 팀장은 못 옮김', () => {
+  const R = room(); seat(R);
+  assert.ok(R.send('가', { t: 'move', pid: R.ids['나'], team: 'B' }).err, '방장만');
+  R.send('방장', { t: 'move', pid: R.ids['나'], team: 'B' });
+  assert.equal(R.core.get(R.ids['나']).team, 'B');
+  R.send('방장', { t: 'start' });
+  assert.ok(R.send('방장', { t: 'move', pid: R.ids['다'], team: 'R' }).err);
+});
+
 console.log(`flow: ${n} ok`);

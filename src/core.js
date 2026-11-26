@@ -194,6 +194,14 @@ export class RoomCore {
         list.forEach((x, i) => { x.team = i % 2 ? 'B' : 'R'; x.cap = i < 2; });
         return { changed: true };
       }
+      case 'move': {
+        if (!host) return no('방장만 옮길 수 있어요.');
+        const x = this.get(m.pid), t = ['R', 'B', ''].includes(m.team) ? m.team : null;
+        if (!x || t === null) return no('옮길 수 없어요.');
+        if (s.phase === 'playing' && x.cap) return no('게임 중에는 팀장을 옮길 수 없어요.');
+        x.team = t; x.cap = false;
+        return { changed: true };
+      }
       case 'kick': {
         if (!host) return no('방장만 내보낼 수 있어요.');
         if (m.pid === pid) return no('자기 자신은 내보낼 수 없어요.');
