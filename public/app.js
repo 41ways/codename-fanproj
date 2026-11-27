@@ -576,7 +576,7 @@ function renderGame(ctx) {
 
   paint(`
     <div class="hud">
-      <span class="logo" aria-label="접선"><span class="a">접</span><span class="b">선</span></span>
+      <span class="logo" aria-label="접선"><span class="a">CODE:</span><span class="b">NAME</span></span>
       ${local ? '' : `<span class="code" title="방 코드">${esc(st.code)}</span>`}
       ${score('R')}${score('B')}
       ${local ? `<button class="me-role peek ${V.local.peek ? 'cap' : ''}" id="peekBtn" aria-pressed="${V.local.peek}">${V.local.peek ? '팀장 화면 끄기' : '팀장 화면 켜기'}</button>` : `<span class="me-role ${ctx.me && ctx.me.cap ? 'cap' : ''}">${esc(roleTxt)}</span>`}
