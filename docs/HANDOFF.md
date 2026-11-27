@@ -16,7 +16,7 @@
 1. ~~저장소 만들기~~ 완료 (codename-fanproj)
 2. 고친 뒤 다시 올릴 때: `/healthz`로 사람 확인 → `npx wrangler deploy`
 3. 사람 둘 이상이 실제 폰으로 한 판 (봇 말고)
-4. norara 허브에 카드 추가 (아래 조각). 추천 규칙: 새 게임은 `data-rec="1"`과 NEW, 다른 카드의 NEW는 떼고 순번을 민다.
+4. ~~norara 허브에 카드 추가~~ 완료 (norara 55faa16, 추천 1번). 아래 조각은 참고용. 추천 규칙: 새 게임은 `data-rec="1"`과 NEW, 다른 카드의 NEW는 떼고 순번을 민다.
 
 ```html
 <article data-glyph="🕵️" data-cat="멀티 보드게임" data-rec="1" style="--gc:#7E1A14;--gc2:#2F6BD0" class="card">
