@@ -22,7 +22,7 @@
 <article data-glyph="🕵️" data-cat="멀티 보드게임" data-rec="1" style="--gc:#7E1A14;--gc2:#2F6BD0" class="card">
   <div class="head"><span class="glyph" aria-hidden="true">🕵️</span><span class="name">CODE:NAME</span><span class="new">NEW</span>
     <span class="tags"><span class="tag">보드게임</span><span class="tag">4–16인</span><span class="tag">온라인</span><span class="tag">팀전</span></span></div>
-  <p class="desc">팀장은 단어 하나, 숫자 하나. 암살자를 피해 우리 요원과 먼저 모두 접선하라.</p>
+  <p class="desc">빨간 팀과 파란 팀의 온라인 단어 연상 게임. 4~16인, 방 코드로 모인다.</p>
   <div class="acts">
     <a class="btn play" href="https://jeopseon.41ways.workers.dev/" target="_blank" rel="noopener noreferrer" data-ev="jeopseon-플레이">플레이</a>
     <a class="btn" href="https://github.com/41ways/codename-fanproj" data-ev="jeopseon-코드">코드</a></div>
