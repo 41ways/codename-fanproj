@@ -89,7 +89,7 @@ h1:not(.logo), h2 { font-family: var(--f-stamp); font-weight: 900; letter-spacin
 /* ───────── 타이틀 ───────── */
 .title { min-height: calc(100vh - var(--top)); display: grid; align-content: end; gap: 16px; padding-bottom: 6vh; }
 .title .kicker { font-family: var(--f-type); color: var(--gold); letter-spacing: .28em; font-size: 11px; min-height: 1.5em; }
-.title .logo { font-size: clamp(40px, 8.5vw, 104px); }
+.title .logo { font-size: clamp(40px, 8.5vw, 104px); line-height: 1.15; }
 .title .sub { font-size: clamp(16px, 2.4vw, 21px); max-width: 38ch; margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.85); }
 .title .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .facts { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -416,8 +416,6 @@ b.kill { color: #FF6A5E; }
 
 @media (max-width: 560px) {
   .title .kicker { letter-spacing: .16em; font-size: 10px; }
-  .secret { font-size: 9px; letter-spacing: .14em; padding: 3px 4px 3px 6px; left: auto; right: 0; top: auto; bottom: 100%; margin: 0 0 4px; }
-  .title .logo { margin-top: 18px; }
   .band small { letter-spacing: .25em; }
 }
 @media (prefers-reduced-motion: reduce) {
