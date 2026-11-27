@@ -422,3 +422,10 @@ b.kill { color: #FF6A5E; }
   .grain, .fx-rain, .fx-beam, .radio::after, .board-wrap.key .board::after, .title .logo .a, .title .logo .b, .title .logo.in, .title .sub, .title .facts, .title .cta, .secret, .band, .band b, .alarm, .banner .t.low { animation: none !important; }
   .intro, .fx-beam { display: none; }
 }
+
+/* 버튼을 눌러도 자리가 밀리지 않게 */
+.panel.act { min-height: 240px; }
+.banner { min-height: 46px; }
+@media (max-width: 760px) { .banner { min-height: 62px; } }
+.me-role.peek { cursor: pointer; font-family: inherit; color: var(--ink); }
+.me-role.peek.cap { color: #1C1F24; background: var(--gold); border-color: var(--gold); }

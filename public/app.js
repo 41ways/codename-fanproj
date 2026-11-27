@@ -401,7 +401,7 @@ function renderLobby(st) {
       <div class="side-col">
         <section class="panel file" data-file="OPS">
           <h3>작전 준비 ${isHost ? '' : '<span class="note">방장이 정해요</span>'}</h3>
-          ${idle.length ? `<div><p class="note" style="margin-bottom:6px">아직 팀을 안 고른 사람</p><ul class="plist">${idle.map(li).join('')}</ul></div>` : ''}
+          <div><p class="note" style="margin-bottom:6px">아직 팀을 안 고른 사람</p>${idle.length ? `<ul class="plist">${idle.map(li).join('')}</ul>` : '<ul class="plist"><li><span class="nm note">모두 팀을 골랐어요</span></li></ul>'}</div>
           ${isHost ? `<div class="row"><button class="btn grow" id="autoBtn">자동으로 팀 나누기</button></div>` : ''}
           ${tog('chat', '채팅 허용', '대기실과 게임 중 채팅을 켭니다')}
           ${tog('capMute', '게임 중 팀장 채팅 막기', '팀장은 회의에 끼어들 수 없다는 규칙')}
@@ -516,7 +516,7 @@ function renderGame(ctx) {
   let action = '';
   if (!ended && P.hint) {
     const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n}</option>`).join('');
-    action = `<section class="panel"><h3>암호 송신 <span class="type t-${g.turn}">${T.short}</span></h3>
+    action = `<section class="panel act"><h3>암호 송신 <span class="type t-${g.turn}">${T.short}</span></h3>
       <form class="hint-form" id="hintForm" autocomplete="off">
         <input id="hintWord" class="field" placeholder="단어 하나" maxlength="12" aria-label="암호 단어">
         <select id="hintNum" class="field" aria-label="숫자">${opts}</select>
@@ -525,23 +525,23 @@ function renderGame(ctx) {
       <p class="note" id="hintMsg">판에 있는 낱말이 들어간 말은 쓸 수 없어요.</p></section>`;
   } else if (!ended && (P.waitJudge || (local && g.pending))) {
     const p = g.pending;
-    action = `<section class="panel"><div class="warnbox"><span>암호 「${esc(p.w)} ${p.n}」: 판 낱말 「${esc(p.partOf)}」 안에 들어 있는 말이에요. 상대 팀장이 인정해야 보낼 수 있어요.</span>
+    action = `<section class="panel act"><div class="warnbox"><span>암호 「${esc(p.w)} ${p.n}」: 판 낱말 「${esc(p.partOf)}」 안에 들어 있는 말이에요. 상대 팀장이 인정해야 보낼 수 있어요.</span>
       ${local ? '<div class="row"><button class="btn grow" id="judgeYes">상대 팀장 인정</button><button class="btn grow" id="judgeNo">다시 쓰기</button></div>' : '<div class="row"><button class="btn grow" id="cancelHint">다시 쓰기</button></div>'}</div></section>`;
   } else if (!ended && P.judge) {
     const p = g.pending;
-    action = `<section class="panel"><div class="warnbox"><b>애매한 암호 판정</b><span>${esc(ctx.capName(g.turn))}의 암호 「${esc(p.w)} ${p.n}」. 판 낱말 「${esc(p.partOf)}」 안에 들어 있는 말이에요. 인정할까요?</span>
+    action = `<section class="panel act"><div class="warnbox"><b>애매한 암호 판정</b><span>${esc(ctx.capName(g.turn))}의 암호 「${esc(p.w)} ${p.n}」. 판 낱말 「${esc(p.partOf)}」 안에 들어 있는 말이에요. 인정할까요?</span>
       <div class="row"><button class="btn go grow" id="judgeYes">인정</button><button class="btn warn grow" id="judgeNo">거절</button></div></div></section>`;
   } else if (!ended && g.phase !== 'hint') {
     const max = g.hint ? g.hint.n + 1 : 0;
     const dots = Array.from({ length: max }, (_, j) => `<i class="${j < g.tried ? 'used' : ''}"></i>`).join('');
-    action = `<section class="panel ${g.phase === 'penalty' ? 'penalty' : ''}">
+    action = `<section class="panel act ${g.phase === 'penalty' ? 'penalty' : ''}">
       ${g.hint ? `<div class="radio"><div class="rx"><span><span class="sig"><i></i><i></i><i></i></span>수신 · ${esc(ctx.capName(g.turn))}</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg" data-decode="${g.turnNo}:${esc(g.hint.w)}"><span>${esc(g.hint.w)}</span><span>${g.hint.n}</span></div></div>
       <div class="tries">${dots}<span>최대 ${max}번 중 ${g.tried}번 접선</span></div>` : ''}
-      ${P.guess ? `<div class="row"><button class="btn grow" id="stopBtn" ${g.tried < 1 ? 'disabled' : ''}>접선 중단</button></div>${g.tried < 1 ? '<p class="note">최소 한 번은 골라야 차례를 넘길 수 있어요.</p>' : ''}` : ''}
+      ${P.guess ? `<div class="row"><button class="btn grow" id="stopBtn" ${g.tried < 1 ? 'disabled' : ''}>접선 중단</button></div><p class="note">${g.tried < 1 ? '최소 한 번은 골라야 차례를 넘길 수 있어요.' : '더 고르거나 접선 중단으로 차례를 넘겨요.'}</p>` : ''}
       ${P.penalty ? '<div class="row"><button class="btn grow" id="autoBonus">아무 요원이나 하나</button></div>' : ''}
     </section>`;
   } else if (!ended) {
-    action = `<section class="panel"><div class="radio"><div class="rx"><span>대기 중</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg idle">암호 수신 대기</div></div></section>`;
+    action = `<section class="panel act"><div class="radio"><div class="rx"><span>대기 중</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg idle">암호 수신 대기</div></div></section>`;
   }
 
   let capPanel = '';
@@ -579,7 +579,7 @@ function renderGame(ctx) {
       <span class="logo" aria-label="접선"><span class="a">접</span><span class="b">선</span></span>
       ${local ? '' : `<span class="code" title="방 코드">${esc(st.code)}</span>`}
       ${score('R')}${score('B')}
-      <span class="me-role ${ctx.me && ctx.me.cap ? 'cap' : ''}">${esc(roleTxt)}</span>
+      ${local ? `<button class="me-role peek ${V.local.peek ? 'cap' : ''}" id="peekBtn" aria-pressed="${V.local.peek}">${V.local.peek ? '팀장 화면 끄기' : '팀장 화면 켜기'}</button>` : `<span class="me-role ${ctx.me && ctx.me.cap ? 'cap' : ''}">${esc(roleTxt)}</span>`}
     </div>
     <div class="game">
       <div class="board-wrap ${P.seeKey || ended ? 'key' : ''}">
@@ -590,14 +590,9 @@ function renderGame(ctx) {
       <aside class="side">
         <div class="turn ${ended ? g.winner : g.turn}"><img src="${EMBLEM[ended ? g.winner : g.turn]}" alt=""><small>${ended ? '작전 종료' : '현재 작전'}</small><strong>${ended ? W.name + ' 승리' : T.name}</strong><span class="step">${ended ? esc(g.reason) : g.phase === 'hint' ? '암호 정하는 중' : g.phase === 'guess' ? '접선 중' : '보너스 접선'}</span></div>
         ${action}
-        ${capPanel}
-        ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
-        ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
-        <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
         <section class="panel">
           <div class="row">
             ${P.foul ? `<button class="btn warn grow" id="foulBtn">${T.name} 팀장 반칙</button>` : ''}
-            ${local ? `<button class="btn grow" id="peekBtn" aria-pressed="${V.local.peek}">${V.local.peek ? '팀장 화면 끄기' : '팀장 화면 켜기'}</button>` : ''}
           </div>
           <div class="row">
             ${ended && V.hideOver ? '<button class="btn grow" id="showOver">결과 보기</button>' : ''}
@@ -605,15 +600,20 @@ function renderGame(ctx) {
             ${P.end ? '<button class="btn grow" id="endBtn">작전 중단</button>' : ''}
             <button class="btn grow" id="exitBtn">${local ? '처음으로' : '방 나가기'}</button>
           </div>
-          ${local ? '<p class="note">팀장 화면을 켜면 카드 정체가 보여요. 팀원이 안 볼 때만 켜세요.</p>' : ''}
-          <details class="fold"><summary>작전 일지 (${g.log.length})</summary>${log ? `<ul class="log">${log}</ul>` : '<p class="note">아직 기록이 없어요.</p>'}</details>
+          ${local ? '<p class="note">위쪽 \'팀장 화면 켜기\'를 누르면 카드 정체가 보여요. 팀원이 안 볼 때만 켜세요. 암호를 보내면 저절로 꺼져요.</p>' : ''}
+          <details class="fold" ${V.logOpen ? 'open' : ''}><summary>작전 일지 (${g.log.length})</summary>${log ? `<ul class="log">${log}</ul>` : '<p class="note">아직 기록이 없어요.</p>'}</details>
         </section>
+        ${capPanel}
+        ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
+        ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
+        <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
       </aside>
     </div>
     ${!local ? fabHTML(st) : ''}
     ${ended && !V.hideOver && !(V.overWait > Date.now()) ? overHTML(ctx) : ''}`, 'table');
   V.flipSeen = flipKey;
   bindGame(ctx);
+  const fd = app.querySelector('details.fold'); if (fd) fd.ontoggle = () => { V.logOpen = fd.open; };
   if (!local) { bindChat(); bindFab(); bindPlayersInGame(ctx); }
   tickTimer();
 }
@@ -764,7 +764,7 @@ function localCtx() {
       else if (a === 'penaltyAuto') r = E.penaltyAuto(g);
       if (r && r.err) return toast(r.err);
       if (r && r.k) onFx('flip:' + r.k, r.k === turn);
-      if (a === 'hint' && r && r.ok) play('radio');
+      if (a === 'hint' && r && r.ok) { play('radio'); if (V.local.peek) { V.local.peek = false; toast('암호를 보냈어요. 팀장 화면을 껐어요.'); } }
       if (g.turnNo !== before && !g.winner) setTimeout(() => band(g.turn), r && r.k ? 1500 : 0);
       if (g.winner) holdOver();
       V.local.sel = -1; saveLocal(); renderLocal();
