@@ -195,7 +195,24 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .me-role.cap { border-color: var(--gold); color: var(--gold); }
 
 .game { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 1040px) { .game { grid-template-columns: minmax(0, 1fr) 350px; align-items: start; } }
+@media (min-width: 1040px) {
+  .game { grid-template-columns: minmax(0, 1fr) 350px; align-items: start; }
+  .game > .board-wrap { grid-column: 1; grid-row: 1 / span 3; }
+  .game > .side, .game > .game-chat { grid-column: 2; }
+  .game-chat { height: var(--chat-h, auto); }
+  .game-chat .chat { height: 100%; }
+  .game-chat .chat-list { height: auto; min-height: 0; }
+}
+/* 넓은 화면: 채팅을 맨 오른쪽 칸에 화면 높이만큼 붙여 둔다. 스크롤하지 않아도 입력칸까지 보인다 */
+@media (min-width: 1280px) {
+  .game { grid-template-columns: minmax(0, 1fr) 320px 290px; }
+  .game > .board-wrap { grid-row: 1 / span 2; }
+  .game > .side { grid-column: 2; grid-row: 1; }
+  .game > .side2 { grid-column: 2; grid-row: 2; }
+  .game > .game-chat { grid-column: 3; grid-row: 1 / span 2; position: sticky; top: calc(var(--top) + 8px); align-self: start; height: var(--chat-h, 70vh); }
+  .game-chat .chat { height: 100%; }
+  .game-chat .chat-list { height: auto; min-height: 0; }
+}
 .board-wrap { position: relative; min-width: 0; }
 .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(5px, 1vw, 12px); perspective: 1400px; }
 .banner { margin-bottom: 10px; padding: 10px 14px; border-radius: 10px; font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.6); border: 1px solid var(--line); }
@@ -304,14 +321,14 @@ details.fold[open] summary { margin-bottom: 8px; }
 .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: #1C232E; border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; z-index: 60; font-size: 14px; max-width: calc(100% - 32px); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 
 @media (max-width: 760px) {
-  .side .chat { display: none; }
+  .game-chat { display: none; }
   .card .marks span { font-size: 9px; padding: 0 3px; }
 }
 @media (min-width: 1040px) { .chat-fab, .drawer { display: none !important; } }
 /* 761~1039: 대기실은 채팅을 옆 칸에 두고, 게임 화면은 오른쪽 칸이 판 아래로 내려가니 채팅을 버튼으로 연다 */
 @media (min-width: 761px) and (max-width: 1039px) {
   .lobby-grid ~ .chat-fab { display: none !important; }
-  .side .chat { display: none; }
+  .game-chat { display: none; }
 }
 @media (max-width: 560px) {
   .card { aspect-ratio: 1 / 1; }

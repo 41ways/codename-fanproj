@@ -108,11 +108,13 @@ function paint(html, sceneCls) {
   document.querySelectorAll('input[id], textarea[id]').forEach(el => (keep[el.id] = [el.value, el.selectionStart, el.selectionEnd]));
   const scroll = {};
   document.querySelectorAll('[data-keep-scroll]').forEach(el => (scroll[el.id] = [el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight < 30]));
+  const sy = scrollY, same = scene.className === 'scene ' + sceneCls; // 같은 화면을 다시 그릴 때는 보던 위치를 지킨다
   app.innerHTML = html;
   scene.className = 'scene ' + sceneCls;
+  if (same && scrollY !== sy) scrollTo(0, sy);
   Object.entries(keep).forEach(([id, [v, a, b]]) => {
     const el = $(id); if (!el || el.dataset.fresh) return;
-    el.value = v; if (id === act) { el.focus(); try { el.setSelectionRange(a, b); } catch {} }
+    el.value = v; if (id === act) { el.focus({ preventScroll: true }); try { el.setSelectionRange(a, b); } catch {} }
   });
   document.querySelectorAll('[data-keep-scroll]').forEach(el => {
     const s = scroll[el.id]; el.scrollTop = !s || s[1] ? el.scrollHeight : s[0];
@@ -451,9 +453,13 @@ function renderLobby(st) {
 }
 // 대기실 채팅은 처음 보이는 자리에서 화면 아래까지만 차지해서, 스크롤 없이 입력칸까지 보이게 한다
 function fitLobbyChat() {
-  const a = app.querySelector('.lobby-chat'); if (!a) return;
-  const top = app.querySelector('.lobby-grid').getBoundingClientRect().top + scrollY; // 붙어 다니는 채팅 칸 말고 판 위치로 잰다
-  a.style.setProperty('--chat-h', Math.max(320, innerHeight - top - 16) + 'px');
+  for (const [c, box] of [['.lobby-chat', '.lobby-grid'], ['.game-chat', '.game']]) {
+    const a = app.querySelector(c); if (!a) continue;
+    // 붙어 다니는 채팅 칸은 판 위치로, 옆 칸 아래에 놓인 채팅은 제 위치로 잰다
+    const stick = getComputedStyle(a).position === 'sticky';
+    const top = (stick ? app.querySelector(box) : a).getBoundingClientRect().top + scrollY;
+    a.style.setProperty('--chat-h', Math.max(stick ? 320 : 240, innerHeight - top - 16) + 'px');
+  }
 }
 addEventListener('resize', () => fitLobbyChat());
 function bindPlayers(st) {
@@ -651,8 +657,10 @@ function renderGame(ctx) {
         <div class="turn ${ended ? g.winner : g.turn}"><img src="${EMBLEM[ended ? g.winner : g.turn]}" alt=""><small>${ended ? '작전 종료' : '현재 작전'}</small><strong>${ended ? W.name + ' 승리' : T.name}</strong><span class="step">${ended ? esc(g.reason) : g.phase === 'hint' ? '암호 정하는 중' : g.phase === 'guess' ? '접선 중' : '보너스 접선'}</span></div>
         ${action}
         ${capPanel}
-        ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
         ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
+      </aside>
+      ${!local && st.cfg.chat ? `<aside class="game-chat">${chatHTML(st, chatOk, chatWhy)}</aside>` : ''}
+      <aside class="side side2">
         <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
         <section class="panel">
           <div class="row">
@@ -674,7 +682,7 @@ function renderGame(ctx) {
   V.flipSeen = flipKey;
   bindGame(ctx);
   const fd = app.querySelector('details.fold'); if (fd) fd.ontoggle = () => { V.logOpen = fd.open; };
-  if (!local) { bindChat(); bindFab(); bindPlayersInGame(ctx); }
+  if (!local) { bindChat(); bindFab(); bindPlayersInGame(ctx); fitLobbyChat(); }
   tickTimer();
 }
 
