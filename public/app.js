@@ -413,9 +413,11 @@ function renderLobby(st) {
             : `<p class="note">${st.ready ? esc(st.ready) : '준비 완료. 방장이 시작하면 바로 넘어가요.'}</p>`}
           ${st.last ? `<p class="note">지난 판: <b class="t-${st.last.winner}">${E.TEAM[st.last.winner].name} 승리</b> — ${esc(st.last.reason)}</p>` : ''}
         </section>
-        <div class="${st.cfg.chat ? '' : 'hidden-chat'}">${st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : '<section class="panel"><h3>작전 채팅</h3><p class="note">방장이 채팅을 꺼 두었어요.</p></section>'}</div>
       </div>
-    </div>`, 'lobby');
+      <aside class="lobby-chat">${st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : '<section class="panel chat"><h3>작전 채팅</h3><p class="note">방장이 채팅을 꺼 두었어요.</p></section>'}</aside>
+    </div>
+    ${fabHTML(st)}`, 'lobby');
+  fitLobbyChat();
   $('leaveBtn').onclick = () => leaveRoom();
   $('copyBtn').onclick = () => copy(invite, '초대 링크를 복사했어요.');
   app.querySelectorAll('[data-team]').forEach(b => (b.onclick = () => send({ t: 'team', team: b.dataset.team })));
@@ -427,7 +429,15 @@ function renderLobby(st) {
   const gb = $('goBtn'); if (gb) gb.onclick = () => send({ t: 'start' });
   bindPlayers(st);
   bindChat();
+  bindFab();
 }
+// 대기실 채팅은 처음 보이는 자리에서 화면 아래까지만 차지해서, 스크롤 없이 입력칸까지 보이게 한다
+function fitLobbyChat() {
+  const a = app.querySelector('.lobby-chat'); if (!a) return;
+  const top = app.querySelector('.lobby-grid').getBoundingClientRect().top + scrollY; // 붙어 다니는 채팅 칸 말고 판 위치로 잰다
+  a.style.setProperty('--chat-h', Math.max(320, innerHeight - top - 16) + 'px');
+}
+addEventListener('resize', () => fitLobbyChat());
 function bindPlayers(st) {
   if (st.host !== st.me) return;
   app.querySelectorAll('li[data-p]').forEach(li => (li.onclick = () => {
