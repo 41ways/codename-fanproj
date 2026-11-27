@@ -305,7 +305,12 @@ details.fold[open] summary { margin-bottom: 8px; }
   .side .chat { display: none; }
   .card .marks span { font-size: 9px; padding: 0 3px; }
 }
-@media (min-width: 761px) { .chat-fab, .drawer { display: none !important; } }
+@media (min-width: 1040px) { .chat-fab, .drawer { display: none !important; } }
+/* 761~1039: 대기실은 채팅을 옆 칸에 두고, 게임 화면은 오른쪽 칸이 판 아래로 내려가니 채팅을 버튼으로 연다 */
+@media (min-width: 761px) and (max-width: 1039px) {
+  .lobby-grid ~ .chat-fab { display: none !important; }
+  .side .chat { display: none; }
+}
 @media (max-width: 560px) {
   .card { aspect-ratio: 1 / 1; }
   .card .w { font-size: clamp(11px, 3.4vw, 15px); padding: 0 3px; }

@@ -293,7 +293,7 @@ function onState(st) {
   const newest = st.chat.length ? st.chat[st.chat.length - 1].id : 0;
   if (prev && newest > V.lastChat) {
     const fresh = st.chat.filter(c => c.id > V.lastChat && !c.sys && c.pid !== st.me);
-    if (fresh.length) { play('chat'); if (!V.drawer && innerWidth <= 760) V.unread += fresh.length; }
+    if (fresh.length) { play('chat'); if (!V.drawer && fabShown()) V.unread += fresh.length; }
   }
   V.lastChat = newest;
   // 판 흐름 소리·통계
@@ -600,6 +600,10 @@ function renderGame(ctx) {
       <aside class="side">
         <div class="turn ${ended ? g.winner : g.turn}"><img src="${EMBLEM[ended ? g.winner : g.turn]}" alt=""><small>${ended ? '작전 종료' : '현재 작전'}</small><strong>${ended ? W.name + ' 승리' : T.name}</strong><span class="step">${ended ? esc(g.reason) : g.phase === 'hint' ? '암호 정하는 중' : g.phase === 'guess' ? '접선 중' : '보너스 접선'}</span></div>
         ${action}
+        ${capPanel}
+        ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
+        ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
+        <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
         <section class="panel">
           <div class="row">
             ${P.foul ? `<button class="btn warn grow" id="foulBtn">${T.name} 팀장 반칙</button>` : ''}
@@ -613,10 +617,6 @@ function renderGame(ctx) {
           ${local ? '<p class="note">위쪽 \'팀장 화면 켜기\'를 누르면 카드 정체가 보여요. 팀원이 안 볼 때만 켜세요. 암호를 보내면 저절로 꺼져요.</p>' : ''}
           <details class="fold" ${V.logOpen ? 'open' : ''}><summary>작전 일지 (${g.log.length})</summary>${log ? `<ul class="log">${log}</ul>` : '<p class="note">아직 기록이 없어요.</p>'}</details>
         </section>
-        ${capPanel}
-        ${!local && !ended && ctx.me && !ctx.me.team ? `<section class="panel"><h3>관전 중이에요</h3><p class="note">요원으로 끼어들 수 있어요. 팀장 화면은 볼 수 없어요.</p><div class="row"><button class="btn R grow" data-join-team="R">빨간 팀 요원으로</button><button class="btn B grow" data-join-team="B">파란 팀 요원으로</button></div></section>` : ''}
-        ${!local && st.cfg.chat ? chatHTML(st, chatOk, chatWhy) : ''}
-        <section class="panel"><h3>암호 기록 <span class="type">${g.clues.length}</span></h3>${clueList ? `<ul class="clues">${clueList}</ul>` : '<p class="note">아직 보낸 암호가 없어요.</p>'}</section>
       </aside>
     </div>
     ${!local ? fabHTML(st) : ''}
@@ -789,4 +789,5 @@ if (CODE_RE.test(r)) {
   if (V.name && SS.get('jeopseon.code') === r) connect(r, false);   // 새로고침: 같은 자리로
   else { renderPick(r); if (V.name) toast(`${r} 방에 들어가려면 '코드로 입장'을 눌러 주세요.`); }
 } else renderTitle();
-addEventListener('resize', () => { if (V.screen === 'room' && innerWidth > 760 && V.drawer) { V.drawer = false; layer.innerHTML = ''; } });
+function fabShown() { const f = $('fab'); return !!f && getComputedStyle(f).display !== 'none'; } // 채팅 버튼이 보이는 화면에서만 안 읽은 수를 센다
+addEventListener('resize', () => { if (V.screen === 'room' && !fabShown() && V.drawer) { V.drawer = false; layer.innerHTML = ''; } });
