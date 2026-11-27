@@ -158,7 +158,7 @@ function renderTitle() {
   paint(`<div class="fx-rain" aria-hidden="true"></div><div class="fx-beam" aria-hidden="true"></div>
   <section class="title ${first ? '' : 'again'}">
     <span class="kicker" id="kicker" aria-label="${KICK}">${first ? '' : KICK}</span>
-    <h1 class="logo ${first ? 'in' : ''}" aria-label="접선"><span class="a">접</span><span class="b">선</span><span class="secret" aria-hidden="true">TOP SECRET</span></h1>
+    <h1 class="logo ${first ? 'in' : ''}" aria-label="접선"><span class="a">CODE :</span><span class="b">NAME</span><span class="secret" aria-hidden="true">TOP SECRET</span></h1>
     <p class="sub">팀장만 요원의 위치를 안다. 말할 수 있는 건 단어 하나와 숫자 하나. 암살자를 피해 우리 요원과 먼저 모두 접선하라.</p>
     <div class="facts"><span>4~16인 온라인</span><span>방 코드로 초대</span><span>한 화면으로도 가능</span></div>
     <div class="cta">
