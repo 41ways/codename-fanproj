@@ -66,6 +66,7 @@ img { max-width: 100%; }
 .btn:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .38; cursor: not-allowed; }
+.btn[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 2px; }
 .btn.go { background: var(--ink); color: #10141A; border-color: var(--ink); }
 .btn.go:hover:not(:disabled) { background: #fff; }
 .btn.R { background: var(--red); border-color: var(--red); color: #fff; }
@@ -253,6 +254,7 @@ textarea.field { min-height: 90px; resize: vertical; font-size: 14px; }
 .tries i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--radio-ink); display: inline-block; }
 .tries i.used { background: var(--radio-ink); }
 .hint-form { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 8px; }
+.hint-form .field.num { text-align: center; }
 .hint-form .field { background: var(--radio); color: var(--radio-ink); border-color: #1C3326; font-family: var(--f-radio); font-size: 18px; }
 .hint-form .btn { grid-column: 1 / -1; }
 .warnbox { border: 1px dashed #FFB74D; color: #FFCC80; border-radius: 9px; padding: 10px 12px; font-size: 13px; display: grid; gap: 8px; }

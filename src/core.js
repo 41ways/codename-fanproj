@@ -18,6 +18,8 @@ export const ROOM_TTL = 30 * 60_000;   // 모두 끊긴 채 이만큼 지나면 
 export const MAX_SEATS = 16;
 export const MAX_ALL = 24;             // 관전 포함
 const CHAT_KEEP = 80;
+const CHAT_BURST_N = 5, CHAT_BURST_MS = 3000, CHAT_BAN_MS = 10000; // 3초 안에 5개면 10초 채팅 금지
+const FOUL_EXPLAIN_MS = 30_000, FOUL_VOTE_MS = 20_000; // 반칙 신고: 팀장 해명 30초, 투표 20초
 const TIMERS = [0, 60, 90, 120, 180];
 const PACKS = ['basic', 'custom', 'mix'];
 const ALPHA = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -104,6 +106,11 @@ export class RoomCore {
       this.sys(`방장이 ${this.get(s.host).name} 님에게 넘어갔어요`, now);
       changed = true;
     }
+    const fg = s.phase === 'playing' && s.game && s.game.foul;
+    if (fg) {
+      if (now >= fg.until) { if (fg.step === 'explain') this.foulVote(now, ''); else this.foulCheck(now, true); changed = true; }
+      else if (fg.step === 'vote' && this.foulCheck(now)) changed = true; // 투표자가 나가서 결과가 정해졌을 수 있다
+    }
     if (s.phase === 'playing' && s.deadline && now >= s.deadline && s.game) {
       E.timeout(s.game);
       this.after(now);
@@ -116,6 +123,7 @@ export class RoomCore {
   nextAlarm(now = Date.now()) {
     const s = this.s, t = [];
     if (s.phase === 'playing' && s.deadline) t.push(s.deadline);
+    if (s.phase === 'playing' && s.game && s.game.foul) t.push(s.game.foul.until);
     for (const p of s.players) if (p.off) {
       if (s.phase !== 'playing') t.push(p.off + LOBBY_GRACE);
       if (p.pid === s.host) t.push(p.off + HOST_GRACE);
@@ -256,9 +264,15 @@ export class RoomCore {
         if (s.phase === 'playing' && s.cfg.capMute && p.cap) return no('게임 중에는 팀장이 채팅할 수 없어요.');
         const x = String(m.x || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200);
         if (!x) return no('');
+        const ban = (s.chatBan ||= {});
+        if (now < (ban[pid] || 0)) return no(`도배 방지로 ${Math.ceil((ban[pid] - now) / 1000)}초 동안 채팅할 수 없어요.`);
         if (now - (s.lastChat[pid] || 0) < 400) return no('조금 천천히 보내 주세요.');
         s.lastChat[pid] = now;
         this.push({ pid, name: p.name, team: p.team, x }, now);
+        // 3초 안에 5개째를 보내면 그 말까지는 올리고 10초 동안 막는다
+        const times = (s.chatTimes ||= {});
+        times[pid] = (times[pid] || []).filter(t => now - t < CHAT_BURST_MS).concat(now);
+        if (times[pid].length >= CHAT_BURST_N) { ban[pid] = now + CHAT_BAN_MS; delete times[pid]; this.sys(`${p.name} 님은 도배 방지로 10초 동안 채팅이 막혔어요`, now); }
         return { changed: true, chat: true };
       }
       case 'act': return this.act(p, m, now);
@@ -276,6 +290,47 @@ export class RoomCore {
     return need.length ? `아직 필요해요: ${need.join(', ')}` : '';
   }
 
+  // 요원이 둘 이상이면 최종 선택(접선·접선 중단)을 팀 차례마다 돌아가며 맡는다. 맡은 사람이 끊겨 있으면 누구나
+  picker() {
+    const s = this.s, g = s.game;
+    if (!g || s.phase !== 'playing') return null;
+    const ag = s.players.filter(x => x.team === g.turn && !x.cap).sort((a, b) => a.at - b.at);
+    if (ag.length < 2) return null;
+    const n = g.clues.filter(c => c.t === g.turn).length - (g.phase === 'hint' ? 0 : 1);
+    const p = ag[Math.max(0, n) % ag.length];
+    return p.off ? null : p.pid;
+  }
+
+  /* 반칙 신고 → 팀장 해명(빈칸이면 인정) → 투표. 신고당한 팀장과 관전자는 투표하지 않는다 */
+  voters() {
+    const g = this.s.game, f = g && g.foul;
+    return f ? this.s.players.filter(x => x.team && !x.off && x.pid !== f.cap) : [];
+  }
+  foulVote(now, text) {
+    const f = this.s.game.foul;
+    f.step = 'vote'; f.text = text; f.until = now + FOUL_VOTE_MS;
+    this.foulCheck(now);
+  }
+  // 과반이 나오거나 모두 냈거나 시간이 끝나면 결정. 동점이면 반칙 아님
+  foulCheck(now, timeUp = false) {
+    const f = this.s.game && this.s.game.foul;
+    if (!f || f.step !== 'vote') return false;
+    const vs = this.voters(), n = vs.length;
+    let y = 0, no = 0;
+    for (const v of vs) { if (f.votes[v.pid] === true) y++; else if (f.votes[v.pid] === false) no++; }
+    if (!(y * 2 > n || no * 2 >= n || y + no >= n || timeUp)) return false;
+    this.foulEnd(y > no, now, `투표 ${y}:${no} — ${y > no ? '반칙으로 인정됐어요' : '반칙이 아니에요'}`);
+    return true;
+  }
+  foulEnd(yes, now, why) {
+    const s = this.s, g = s.game, f = g.foul;
+    g.foul = null;
+    this.sys(why, now);
+    if (yes) E.foul(g);
+    else if (f.left) s.deadline = now + f.left; // 반칙이 아니면 멈췄던 시간을 이어서
+    this.after(now);
+  }
+
   act(p, m, now) {
     const s = this.s, g = s.game;
     if (s.phase !== 'playing' || !g) return { err: '게임 중이 아니에요.' };
@@ -283,6 +338,8 @@ export class RoomCore {
     const isCapTurn = p.cap && mine;
     const isGuesser = !p.cap && mine;
     const host = s.host === p.pid;
+    const pick = this.picker();
+    if (g.foul && m.a !== 'explain' && m.a !== 'vote') return { err: '반칙 판정이 끝날 때까지 기다려 주세요.' };
     let r;
     switch (m.a) {
       case 'hint':
@@ -302,13 +359,39 @@ export class RoomCore {
       }
       case 'contact':
         if (!isGuesser) return { err: '지금 차례 요원만 고를 수 있어요.' };
+        if (pick && pick !== p.pid) return { err: `이번 최종 선택은 ${this.get(pick).name} 님이 해요. 카드를 눌러 제안해 주세요.` };
         r = E.contact(g, Number(m.i)); break;
       case 'stop':
         if (!isGuesser) return { err: '지금 차례 요원만 멈출 수 있어요.' };
+        if (pick && pick !== p.pid) return { err: `접선 중단은 ${this.get(pick).name} 님이 정해요.` };
         r = E.stop(g); break;
-      case 'foul':
+      case 'foul': {
         if (!((p.cap && p.team && !mine) || host)) return { err: '상대 팀장이나 방장만 반칙을 선언할 수 있어요.' };
-        r = E.foul(g); break;
+        if (g.phase !== 'hint' && g.phase !== 'guess') return { err: '지금은 반칙을 선언할 수 없어요.' };
+        const cap = s.players.find(x => x.team === g.turn && x.cap);
+        g.foul = { by: p.pid, byName: p.name, team: g.turn, cap: cap ? cap.pid : null, capName: cap ? cap.name : '', step: 'explain', text: '', votes: {}, until: now + FOUL_EXPLAIN_MS, left: s.deadline ? Math.max(0, s.deadline - now) : 0 };
+        s.deadline = 0; // 판정하는 동안 제한 시간은 멈춘다
+        this.sys(`${p.name} 님이 ${E.TEAM[g.turn].name} 팀장 반칙을 신고했어요. 해명을 듣고 투표해요`, now);
+        if (!cap || cap.off) this.foulVote(now, '');
+        return { changed: true, fx: 'foul' };
+      }
+      case 'explain': {
+        const f = g.foul;
+        if (!f || f.step !== 'explain' || f.cap !== p.pid) return { err: '해명할 차례가 아니에요.' };
+        const x = String(m.x || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 120);
+        if (!x) { this.foulEnd(true, now, `${p.name} 팀장이 반칙을 인정했어요`); return { changed: true, fx: 'foul' }; }
+        this.sys(`${p.name} 팀장 해명: ${x}`, now);
+        this.foulVote(now, x);
+        return { changed: true };
+      }
+      case 'vote': {
+        const f = g.foul;
+        if (!f || f.step !== 'vote') return { err: '투표 중이 아니에요.' };
+        if (!this.voters().some(x => x.pid === p.pid)) return { err: '이번 투표에는 참여할 수 없어요.' };
+        f.votes[p.pid] = !!m.yes;
+        this.foulCheck(now);
+        return { changed: true };
+      }
       case 'penalty':
         if (!isCapTurn) return { err: '보너스 접선은 팀장이 골라요.' };
         r = E.penalty(g, Number(m.i)); break;
@@ -335,7 +418,8 @@ export class RoomCore {
       t: 'state', code: s.code, title: s.title, host: s.host, me: pid, phase: s.phase,
       cfg: { ...s.cfg, custom: s.host === pid ? s.cfg.custom : undefined, customCount: parseCustom(s.cfg.custom).length },
       players: s.players.map(x => ({ pid: x.pid, name: x.name, team: x.team, cap: x.cap, on: online.has(x.pid) && !x.off })),
-      game, chat: s.chat.slice(-60), deadline: s.deadline, now, round: s.round, last: s.last,
+      game, chat: s.chat.slice(-60), deadline: s.deadline, now, picker: this.picker(),
+      chatBan: (s.chatBan && s.chatBan[pid] > now) ? s.chatBan[pid] : 0, round: s.round, last: s.last,
       ready: this.notReady(),
     };
   }

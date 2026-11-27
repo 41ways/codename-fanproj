@@ -21,7 +21,8 @@ const V = {
   rooms: [], roomsTimer: null, offset: 0,
   drawer: false, unread: 0, lastChat: 0,
   local: null, hideOver: false, flipSeen: '', sure: {},
-  muted: LS.get('jeopseon.mute') !== '0',
+  // 알림 방식: on 소리 / vib 진동만 / off 무음. 처음엔 진동(소리는 꺼진 채로 시작)
+  sound: ['on', 'vib', 'off'].includes(LS.get('jeopseon.sound')) ? LS.get('jeopseon.sound') : LS.get('jeopseon.mute') === '0' ? 'on' : 'vib',
 };
 
 /* ───────── 소리 (처음엔 꺼짐) ───────── */
@@ -49,11 +50,23 @@ const SFX = {
   chat: () => tone(1250, .05, 'sine', .05),
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .22, 'triangle', .12, i * .12)),
   foul: () => { tone(880, .12, 'square', .06); tone(660, .2, 'square', .06, .12); },
+  mine: () => { tone(784, .14, 'triangle', .13); tone(1175, .26, 'triangle', .13, .14); },
 };
-const play = n => { if (V.muted) return; try { SFX[n](); } catch {} };
-function setMute(m) { V.muted = m; LS.set('jeopseon.mute', m ? '1' : '0'); $('muteBtn').textContent = m ? '🔇' : '🔊'; $('muteBtn').setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기'); if (!m) play('turn'); }
-$('muteBtn').onclick = () => setMute(!V.muted);
-setMute(V.muted);
+const play = n => { if (V.sound !== 'on') return; try { SFX[n](); } catch {} };
+const SOUND = { on: ['🔊', '소리 켜짐 — 누르면 진동만'], vib: ['📳', '진동만 — 누르면 무음'], off: ['🔇', '무음 — 누르면 소리 켜기'] };
+function setSound(m) {
+  V.sound = m; LS.set('jeopseon.sound', m);
+  const [ic, lb] = SOUND[m]; $('muteBtn').textContent = ic; $('muteBtn').setAttribute('aria-label', lb); $('muteBtn').title = lb;
+}
+$('muteBtn').onclick = () => {
+  const m = { on: 'vib', vib: 'off', off: 'on' }[V.sound]; setSound(m);
+  if (m === 'on') play('turn'); else if (m === 'vib') buzz([60]);
+  toast({ on: '소리로 알려요', vib: '진동으로만 알려요 (지원하는 폰에서만)', off: '알림을 모두 껐어요' }[m]);
+};
+setSound(V.sound);
+function buzz(p) { if (V.sound === 'off') return; try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+// 내가 뭔가 해야 하는 차례가 되면: 소리 모드는 소리+진동, 진동 모드는 진동만
+function nudge() { play('mine'); buzz([120, 80, 120]); }
 
 /* ───────── 알림 ───────── */
 let toastT;
@@ -140,11 +153,11 @@ function rulesHTML() {
     </ul>
     <h3>접선 (요원)</h3>
     <ul>
-      <li>팀원끼리 상의해 카드를 고릅니다. 카드를 한 번 누르면 팀원에게 제안이 보이고, 한 번 더 누르면 뒤집힙니다.</li>
+      <li>팀원끼리 상의해 카드를 고릅니다. 카드를 한 번 누르면 팀원에게 제안이 보이고, 한 번 더 누르면 뒤집힙니다. 요원이 여럿이면 최종 선택은 차례마다 돌아가며 한 사람이 맡습니다.</li>
       <li>우리 요원이면 계속 고르거나 멈출 수 있습니다. 한 차례에 <b>숫자 + 1번</b>까지, 최소 한 번은 골라야 합니다.</li>
       <li>민간인이나 상대 요원을 고르면 차례가 넘어갑니다. 상대 요원은 상대 팀 점수가 됩니다.</li>
       <li>암살자를 고른 팀은 즉시 집니다. 자기 요원과 먼저 모두 접선한 팀이 이깁니다.</li>
-      <li>팀장은 회의에 끼어들 수 없습니다. 표정·말·몸짓으로 단서를 흘리면 <b>반칙</b>: 차례가 넘어가고 상대 팀장이 자기 요원 하나와 곧바로 접선합니다.</li>
+      <li>팀장은 회의에 끼어들 수 없습니다. 표정·말·몸짓으로 단서를 흘리면 <b>반칙</b>: 차례가 넘어가고 상대 팀장이 자기 요원 하나와 곧바로 접선합니다. 신고가 들어오면 팀장이 해명하고(빈칸이면 인정) 나머지가 찬반 투표로 정합니다.</li>
     </ul>
     <div class="row"><button class="btn go grow" data-close>알겠어요</button></div>`;
 }
@@ -287,6 +300,9 @@ function onMsg(m, create) {
 }
 
 function onState(st) {
+  const ban = st.chatBan ? Date.now() + (st.chatBan - st.now) : 0; // 서버 시계와 차이를 빼고 내 시계로 바꾼다
+  if (ban && ban !== V.banEnd) { clearTimeout(V.banT); V.banT = setTimeout(() => { V.banEnd = 0; if (V.st) { renderRoom(); if (V.drawer) renderDrawer(); } }, ban - Date.now() + 50); }
+  V.banEnd = ban;
   const prev = V.st;
   V.st = st; V.offset = st.now - Date.now(); V.screen = 'room';
   // 새 채팅
@@ -302,6 +318,7 @@ function onState(st) {
   if (prev && prev.phase === 'playing' && st.phase === 'over') { V.hideOver = false; holdOver(); try { window.norara && st.host === st.me && window.norara.ev('end'); window.norara && window.norara.live(false); } catch {} }
   if (g && pg && g.turnNo !== pg.turnNo && st.phase === 'playing') { const flipped = g.last !== pg.last; setTimeout(() => band(g.turn), flipped ? 1500 : 0); }
   if (g && pg && g.hint && (!pg.hint || pg.turnNo !== g.turnNo)) play('radio');
+  const nk = needKey(st); if (prev && nk && nk !== V.needKey) nudge(); V.needKey = nk;
   renderRoom();
 }
 function onFx(fx, good) {
@@ -344,6 +361,7 @@ function chatRule(st) {
   if (!st.cfg.chat) return [false, '방장이 채팅을 꺼 두었어요'];
   const me = st.players.find(p => p.pid === st.me);
   if (st.phase === 'playing' && st.cfg.capMute && me && me.cap) return [false, '게임 중 팀장은 채팅할 수 없어요'];
+  if (V.banEnd > Date.now()) return [false, `도배 방지로 ${Math.ceil((V.banEnd - Date.now()) / 1000)}초 동안 채팅할 수 없어요`];
   return [true, ''];
 }
 function fabHTML(st) {
@@ -466,6 +484,13 @@ function leaveRoom() {
 }
 
 /* ───────── 작전판 (온라인·한 화면 공용) ───────── */
+// 지금 내가 해야 할 일이 생겼는지. 바뀌는 순간에만 알림(소리·진동)을 낸다
+function needKey(st) {
+  const g = st.game; if (st.phase !== 'playing' || !g) return '';
+  const P = onlineCtx(st).P;
+  const what = P.explain ? 'explain' : P.vote && g.foul.votes[st.me] === undefined ? 'vote' : g.foul ? '' : P.hint ? 'hint' : P.pick ? 'pick' : P.penalty ? 'penalty' : P.judge ? 'judge' : '';
+  return what ? `${g.turnNo}:${g.phase}:${what}` : '';
+}
 function onlineCtx(st) {
   const g = st.game, me = st.players.find(p => p.pid === st.me) || null;
   const host = st.host === st.me, mine = !!(me && me.team === g.turn), live = st.phase === 'playing';
@@ -477,11 +502,15 @@ function onlineCtx(st) {
       waitJudge: live && !!(me && me.cap && mine && g.pending),
       judge: live && !!(g.pending && g.pending.w && ((me && me.cap && me.team && !mine) || host)) && !(me && me.cap && mine),
       guess: live && g.phase === 'guess' && !!(me && !me.cap && mine),
+      pick: live && g.phase === 'guess' && !!(me && !me.cap && mine) && (!st.picker || st.picker === st.me),
       penalty: live && g.phase === 'penalty' && !!(me && me.cap && mine),
-      foul: live && (g.phase === 'hint' || g.phase === 'guess') && !!((me && me.cap && me.team && !mine) || host),
+      foul: live && !g.foul && (g.phase === 'hint' || g.phase === 'guess') && !!((me && me.cap && me.team && !mine) || host),
+      explain: live && !!(g.foul && g.foul.step === 'explain' && g.foul.cap === st.me),
+      vote: live && !!(g.foul && g.foul.step === 'vote' && me && me.team && g.foul.cap !== st.me),
       seeKey: !!(me && me.cap && me.team),
       end: live && host,
     },
+    pickerName: () => { const p = st.picker && st.players.find(x => x.pid === st.picker); return p ? p.name : ''; },
     capName: t => { const c = capOf(t); return c ? `${E.TEAM[t].name} 팀장 ${c.name}` : `${E.TEAM[t].name} 팀장(없음)`; },
     capMissing: t => { const c = capOf(t); return !c ? 'none' : !c.on ? 'off' : ''; },
     deadline: st.deadline,
@@ -516,21 +545,41 @@ function renderGame(ctx) {
     else banner = `${esc(iga(ctx.capName(g.turn)))} 암호를 고르는 중`;
   } else if (g.phase === 'guess') {
     const h = `「${esc(g.hint.w)} ${g.hint.n}」`;
-    if (P.guess) banner = local ? `${h} — 팀원과 상의해 카드를 두 번 누르세요` : `${h} — 상의해서 고르세요 (한 번: 제안, 두 번: 접선)`;
+    const pk = ctx.pickerName();
+    if (P.guess && local) banner = `${h} — 팀원과 상의해 카드를 두 번 누르세요`;
+    else if (P.pick) banner = pk ? `${h} — 이번 최종 선택은 당신이에요 (한 번: 제안, 두 번: 접선)` : `${h} — 상의해서 고르세요 (한 번: 제안, 두 번: 접선)`;
+    else if (P.guess) banner = `${h} — 카드를 눌러 제안하세요. 최종 선택은 ${esc(pk)} 님`;
     else if (ctx.me && ctx.me.cap && ctx.me.team === g.turn) banner = `${h} — 팀원들이 고르는 중. 표정 관리!`;
     else banner = `${h} — ${T.name}이 고르는 중`;
   } else if (g.phase === 'penalty') banner = P.penalty ? '상대 반칙! 우리 요원 카드를 골라 바로 접선하세요' : `${T.name} 팀장이 보너스 접선을 고르는 중`;
   const miss = !ended && !local && ctx.capMissing(g.turn);
-  if (miss) banner += ` · ${T.name} 팀장${miss === 'off' ? ' 연결이 끊겼어요' : '이 없어요'}. 방장이 '사람들'에서 다른 팀장을 정해 주세요`;
+  if (!ended && g.foul) banner = P.explain ? '반칙 신고가 들어왔어요. 해명을 적어 주세요'
+    : g.foul.step === 'explain' ? `반칙 신고 — ${esc(g.foul.capName || T.name)} 팀장 해명을 기다리는 중` : P.vote ? '반칙 투표 — 맞는지 골라 주세요' : '반칙 투표 중';
+  else if (miss) banner += ` · ${T.name} 팀장${miss === 'off' ? ' 연결이 끊겼어요' : '이 없어요'}. 방장이 '사람들'에서 다른 팀장을 정해 주세요`;
 
   let action = '';
-  if (!ended && P.hint) {
-    const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n}</option>`).join('');
+  const F = g.foul;
+  if (!ended && F) {
+    if (F.step === 'explain') {
+      action = P.explain
+        ? `<section class="panel act"><h3>반칙 신고가 들어왔어요</h3>
+          <p class="note">${esc(F.byName)} 님이 반칙을 신고했어요. 해명할 말을 적어 주세요. <b>확실한 반칙이면 빈칸으로 제출해 주세요.</b> 30초 안에 안 내면 해명 없이 투표로 넘어가요.</p>
+          <form class="row" id="explainForm" autocomplete="off"><input id="explainIn" class="field grow" maxlength="120" placeholder="해명 (빈칸이면 반칙 인정)" aria-label="해명"><button class="btn go" type="submit">제출</button></form></section>`
+        : `<section class="panel act"><h3>반칙 신고</h3><p class="note">${esc(F.byName)} 님이 ${T.name} 팀장 반칙을 신고했어요. ${esc(F.capName || '팀장')} 팀장의 해명을 기다리는 중이에요.</p></section>`;
+    } else {
+      const vs = (ctx.players || []).filter(x => x.team && x.on && x.pid !== F.cap);
+      const y = vs.filter(x => F.votes[x.pid] === true).length, n = vs.filter(x => F.votes[x.pid] === false).length, myV = F.votes[ctx.st.me];
+      action = `<section class="panel act"><h3>반칙 투표 <span class="type">찬성 ${y} · 반대 ${n} / ${vs.length}명</span></h3>
+        <p class="note">${esc(F.byName)} 님 신고 · ${esc(F.capName || T.name)} 팀장 해명: ${F.text ? `<b>「${esc(F.text)}」</b>` : '없음'}</p>
+        ${P.vote ? `<div class="row"><button class="btn warn grow" data-vote="1" aria-pressed="${myV === true}">반칙 맞아요</button><button class="btn grow" data-vote="0" aria-pressed="${myV === false}">반칙 아니에요</button></div>
+        <p class="note">${myV === undefined ? '20초 안에 골라 주세요. 동점이면 반칙이 아니에요.' : '골랐어요. 끝나기 전까지 바꿀 수 있어요.'}</p>` : '<p class="note">투표 결과를 기다리는 중이에요.</p>'}</section>`;
+    }
+  } else if (!ended && P.hint) {
     action = `<section class="panel act"><h3>암호 송신 <span class="type t-${g.turn}">${T.short}</span></h3>
       <form class="hint-form" id="hintForm" autocomplete="off">
         <input id="hintWord" class="field" placeholder="단어 하나" maxlength="12" aria-label="암호 단어">
-        <select id="hintNum" class="field" aria-label="숫자">${opts}</select>
-        <button class="btn go" type="submit">암호 보내기</button>
+        <input id="hintNum" class="field num" placeholder="수" maxlength="1" inputmode="numeric" pattern="[1-9]" aria-label="숫자 1~9">
+        <button class="btn go" type="submit" id="hintGo" disabled>암호 보내기</button>
       </form>
       <p class="note" id="hintMsg">판에 있는 낱말이 들어간 말은 쓸 수 없어요.</p></section>`;
   } else if (!ended && (P.waitJudge || (local && g.pending))) {
@@ -547,7 +596,8 @@ function renderGame(ctx) {
     action = `<section class="panel act ${g.phase === 'penalty' ? 'penalty' : ''}">
       ${g.hint ? `<div class="radio"><div class="rx"><span><span class="sig"><i></i><i></i><i></i></span>수신 · ${esc(ctx.capName(g.turn))}</span><span>CH-${g.turn === 'R' ? '07' : '12'}</span></div><div class="msg" data-decode="${g.turnNo}:${esc(g.hint.w)}"><span>${esc(g.hint.w)}</span><span>${g.hint.n}</span></div></div>
       <div class="tries">${dots}<span>최대 ${max}번 중 ${g.tried}번 접선</span></div>` : ''}
-      ${P.guess ? `<div class="row"><button class="btn grow" id="stopBtn" ${g.tried < 1 ? 'disabled' : ''}>접선 중단</button></div><p class="note">${g.tried < 1 ? '최소 한 번은 골라야 차례를 넘길 수 있어요.' : '더 고르거나 접선 중단으로 차례를 넘겨요.'}</p>` : ''}
+      ${P.guess && !P.pick ? `<p class="note">이번 차례 최종 선택은 <b>${esc(ctx.pickerName())}</b> 님이 해요. 카드를 눌러 제안하면 모두에게 보여요.</p>` : ''}
+      ${P.pick ? `<div class="row"><button class="btn grow" id="stopBtn" ${g.tried < 1 ? 'disabled' : ''}>접선 중단</button></div><p class="note">${g.tried < 1 ? '최소 한 번은 골라야 차례를 넘길 수 있어요.' : '더 고르거나 접선 중단으로 차례를 넘겨요.'}</p>` : ''}
       ${P.penalty ? '<div class="row"><button class="btn grow" id="autoBonus">아무 요원이나 하나</button></div>' : ''}
     </section>`;
   } else if (!ended) {
@@ -571,7 +621,7 @@ function renderGame(ctx) {
   const st = ctx.st;
   const [chatOk, chatWhy] = local ? [false, ''] : chatRule(st);
   const W = ended ? E.TEAM[g.winner] : null;
-  const locked = !(P.guess || P.penalty);
+  const locked = !(P.guess || P.penalty) || !!g.foul;
   const cards = g.words.map((w, i) => {
     const k = g.key[i] || 'X', cls = ['card', 'k-' + k];
     if (g.open[i]) cls.push('open');
@@ -581,7 +631,7 @@ function renderGame(ctx) {
     const tags = (marksOn[i] || []).map(n => `<span>${esc(n)}</span>`).join('');
     return `<button class="${cls.join(' ')}" style="--i:${i}" data-i="${i}" aria-label="${esc(E.pos(i) + ' ' + w + (g.open[i] ? ', ' + E.ROLE[k] : ''))}">
       <span class="inner"><span class="face front"><span class="w">${esc(w)}</span></span><span class="face back k-${k}">${g.open[i] ? `<img src="${imgFor(k, i)}" alt="">` : ''}<span class="lbl">${esc(w)}</span></span></span>
-      ${tags ? `<span class="marks">${tags}</span>` : ''}<span class="tip">${P.penalty ? '한 번 더: 보너스 접선' : '한 번 더 누르면 접선'}</span></button>`;
+      ${tags ? `<span class="marks">${tags}</span>` : ''}<span class="tip">${P.penalty ? '한 번 더: 보너스 접선' : P.guess && !P.pick ? '눌러서 제안' : '한 번 더 누르면 접선'}</span></button>`;
   }).join('');
 
   paint(`
@@ -692,9 +742,9 @@ function bindGame(ctx) {
     const i = Number(b.dataset.i);
     if (g.open[i]) return;
     if (g.phase === 'hint' && P.hint) { $('hintWord')?.focus(); return; }
-    if (!(P.guess || P.penalty)) return;
+    if (!(P.guess || P.penalty) || g.foul) return;
     const marked = local ? V.local.sel === i : (g.marks || {})[ctx.st.me] === i;
-    if (!marked) {
+    if (!marked || (P.guess && !P.pick)) { // 최종 선택을 맡지 않은 요원은 제안만 켜고 끈다
       if (local) { V.local.sel = i; renderLocal(); } else ctx.act('mark', { i });
       return;
     }
@@ -703,13 +753,24 @@ function bindGame(ctx) {
   const form = $('hintForm');
   if (form) form.onsubmit = e => {
     e.preventDefault();
-    const w = $('hintWord').value.trim(), n = Number($('hintNum').value);
+    const w = $('hintWord').value.trim(), nx = $('hintNum').value.trim(), n = Number(nx);
+    if (!/^[1-9]$/.test(nx)) { $('hintMsg').textContent = '숫자를 1부터 9 사이로 적어 주세요.'; $('hintNum').focus(); return; }
     const c = E.checkHint(g, w);
     if (c.err) { $('hintMsg').textContent = c.err; $('hintWord').focus(); return; }
-    $('hintWord').dataset.fresh = '1';
+    $('hintWord').dataset.fresh = '1'; $('hintNum').dataset.fresh = '1';
     ctx.act('hint', { w, n });
   };
+  // 단어와 1~9 숫자가 다 있어야 보내기 버튼이 켜진다
+  const hn = $('hintNum'), hw = $('hintWord');
+  if (hn && hw) {
+    const ready = () => { $('hintGo').disabled = !(hw.value.trim() && /^[1-9]$/.test(hn.value.trim())); };
+    hn.oninput = () => { hn.value = hn.value.replace(/[^1-9]/g, '').slice(-1); ready(); };
+    hw.oninput = ready; ready();
+  }
   app.querySelectorAll('[data-join-team]').forEach(b => (b.onclick = () => send({ t: 'team', team: b.dataset.joinTeam })));
+  const ef = $('explainForm');
+  if (ef) ef.onsubmit = e => { e.preventDefault(); $('explainIn').dataset.fresh = '1'; ctx.act('explain', { x: $('explainIn').value.trim() }); };
+  app.querySelectorAll('[data-vote]').forEach(b => (b.onclick = () => ctx.act('vote', { yes: b.dataset.vote === '1' })));
   const jy = $('judgeYes'); if (jy) jy.onclick = () => ctx.act('judge', { yes: true });
   const jn = $('judgeNo'); if (jn) jn.onclick = () => ctx.act('judge', { yes: false });
   const ch = $('cancelHint'); if (ch) ch.onclick = () => ctx.act('cancel');
@@ -758,10 +819,10 @@ function localCtx() {
     local: true, g, me: null, host: true, players: [], st: null,
     P: {
       hint: live && g.phase === 'hint' && !g.pending, waitJudge: false, judge: false,
-      guess: live && g.phase === 'guess', penalty: live && g.phase === 'penalty',
-      foul: live && (g.phase === 'hint' || g.phase === 'guess'), seeKey: V.local.peek, end: false,
+      guess: live && g.phase === 'guess', pick: live && g.phase === 'guess', penalty: live && g.phase === 'penalty',
+      foul: live && (g.phase === 'hint' || g.phase === 'guess'), seeKey: V.local.peek, end: false, explain: false, vote: false,
     },
-    capName: t => `${E.TEAM[t].name} 팀장`, capMissing: () => false,
+    capName: t => `${E.TEAM[t].name} 팀장`, capMissing: () => false, pickerName: () => '',
     act: (a, x = {}) => {
       const before = g.turnNo, turn = g.turn;
       let r;

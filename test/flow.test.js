@@ -50,8 +50,9 @@ t('한 판 끝까지 + 유출 없음', () => {
     } else if (g().phase === 'guess') {
       assert.ok(R.send(who.cap, { t: 'act', a: 'contact', i: 0 }).err, '팀장은 못 고름');
       const i = g().key.findIndex((k, j) => !g().open[j] && k !== 'A');
-      R.send(who.guess, { t: 'act', a: 'mark', i });
-      R.send(who.guess, { t: 'act', a: 'contact', i });
+      const pk = Object.keys(R.ids).find(k => R.ids[k] === R.core.picker()); // 이번 차례 최종 선택을 맡은 요원
+      R.send(pk, { t: 'act', a: 'mark', i });
+      R.send(pk, { t: 'act', a: 'contact', i });
     } else break;
   }
   assert.equal(R.core.s.phase, 'over');
@@ -73,9 +74,37 @@ t('반칙 → 상대 팀장 보너스 접선', () => {
   const opCap = op === 'R' ? '방장' : '다', opGuess = op === 'R' ? '가' : '라';
   assert.ok(R.send(opGuess, { t: 'act', a: 'foul' }).err, '요원은 반칙 선언 못 함');
   R.send(opCap, { t: 'act', a: 'foul' });
+  assert.equal(g.foul.step, 'explain');
+  const cap = first === 'R' ? '방장' : '다';
+  assert.ok(R.send(cap, { t: 'act', a: 'hint', w: 'qz', n: 1 }).err, '판정 중엔 다른 동작 막힘');
+  R.send(cap, { t: 'act', a: 'explain', x: '' }); // 빈칸 = 인정
+  assert.equal(g.foul, null);
   assert.equal(g.phase, 'penalty'); assert.equal(g.turn, op);
   R.send(opCap, { t: 'act', a: 'penaltyAuto' });
   assert.equal(g.phase, 'hint');
+});
+
+t('반칙 해명 → 투표: 과반 반대면 그대로, 해명 없으면 시간 뒤 투표, 시간 끝나면 낸 표로', () => {
+  const R = room(); seat(R); R.send('방장', { t: 'start' });
+  const g = R.core.s.game, first = g.turn;
+  const cap = first === 'R' ? '방장' : '다', opCap = first === 'R' ? '다' : '방장';
+  R.send(opCap, { t: 'act', a: 'foul' });
+  assert.ok(R.send(opCap, { t: 'act', a: 'explain', x: '아님' }).err, '신고당한 팀장만 해명');
+  R.send(cap, { t: 'act', a: 'explain', x: '판 낱말이랑 상관없어요' });
+  assert.equal(g.foul.step, 'vote');
+  assert.ok(R.send(cap, { t: 'act', a: 'vote', yes: false }).err, '신고당한 팀장은 투표 못 함');
+  // 투표자 5명: 반대 3이면 과반이라 바로 끝
+  for (const nm of ['가', '나']) R.send(nm, { t: 'act', a: 'vote', yes: false });
+  assert.ok(g.foul, '아직 2표');
+  R.send(opCap, { t: 'act', a: 'vote', yes: true });
+  R.send('라', { t: 'act', a: 'vote', yes: false });
+  assert.equal(g.foul, null); assert.equal(g.turn, first); assert.equal(g.phase, 'hint');
+  // 해명 없이 30초 → 투표, 20초 → 낸 표(찬성 1)로 인정
+  R.send(opCap, { t: 'act', a: 'foul' });
+  R.tickTo(30_000); assert.equal(g.foul.step, 'vote'); assert.equal(g.foul.text, '');
+  R.send(opCap, { t: 'act', a: 'vote', yes: true });
+  R.tickTo(20_000);
+  assert.equal(g.foul, null); assert.equal(g.phase, 'penalty');
 });
 
 t('애매한 암호는 상대 팀장 판정, 판정 전에는 요원에게 낱말이 안 보임', () => {
@@ -153,6 +182,41 @@ t('방장이 사람을 다른 팀으로 옮김, 게임 중 팀장은 못 옮김'
   assert.equal(R.core.get(R.ids['나']).team, 'B');
   R.send('방장', { t: 'start' });
   assert.ok(R.send('방장', { t: 'move', pid: R.ids['다'], team: 'R' }).err);
+});
+
+t('요원이 여럿이면 최종 선택을 차례마다 돌아가며 맡음', () => {
+  const R = room(); seat(R); R.send('방장', { t: 'start' });
+  const g = R.core.s.game;
+  const cap = t => (t === 'R' ? '방장' : '다'), ag = t => (t === 'R' ? ['가', '나'] : ['라', '마']);
+  const first = g.turn, [a, b] = ag(first);
+  R.send(cap(first), { t: 'act', a: 'hint', w: 'qa', n: 1 });
+  const mineIdx = g.key.findIndex((k, i) => k === first && !g.open[i]);
+  assert.ok(R.send(b, { t: 'act', a: 'contact', i: mineIdx }).err, '맡지 않은 요원은 접선 못 함');
+  assert.ok(R.send(b, { t: 'act', a: 'mark', i: mineIdx }).changed, '제안은 누구나');
+  assert.ok(!R.send(a, { t: 'act', a: 'contact', i: mineIdx }).err);
+  R.send(a, { t: 'act', a: 'stop' });
+  // 상대 차례 한 번 넘기고 돌아오면 다른 요원이 맡는다
+  const o = g.turn; R.send(cap(o), { t: 'act', a: 'hint', w: 'qb', n: 1 });
+  const oi = g.key.findIndex((k, i) => k === o && !g.open[i]);
+  R.send(ag(o)[0], { t: 'act', a: 'contact', i: oi }); R.send(ag(o)[0], { t: 'act', a: 'stop' });
+  assert.equal(g.turn, first);
+  R.send(cap(first), { t: 'act', a: 'hint', w: 'qc', n: 1 });
+  assert.equal(R.core.view(R.ids[b]).picker, R.ids[b]);
+  const j = g.key.findIndex((k, i) => k === first && !g.open[i]);
+  assert.ok(R.send(a, { t: 'act', a: 'contact', i: j }).err);
+  // 맡은 사람이 끊기면 누구나
+  R.core.offline(R.ids[b], R.now);
+  assert.ok(!R.send(a, { t: 'act', a: 'contact', i: j }).err);
+});
+
+t('3초 안에 채팅 5개면 10초 금지', () => {
+  const R = room();
+  for (let k = 0; k < 5; k++) { assert.ok(!R.send('가', { t: 'chat', x: 'ㅋ' + k }).err, '5개째까지는 올라감'); R.tickTo(500); }
+  const r = R.send('가', { t: 'chat', x: '또' }); assert.match(r.err, /도배/);
+  assert.ok(R.core.view(R.ids['가'], R.online, R.now).chatBan > R.now);
+  assert.ok(!R.send('나', { t: 'chat', x: '다른 사람은 됨' }).err);
+  R.tickTo(10_000);
+  assert.ok(!R.send('가', { t: 'chat', x: '풀림' }).err);
 });
 
 console.log(`flow: ${n} ok`);
