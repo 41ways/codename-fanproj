@@ -500,7 +500,7 @@ function renderGame(ctx) {
     (marksOn[i] = marksOn[i] || []).push(pid === ctx.st.me ? '나' : p.name);
   }
   const myMark = local ? V.local.sel : (g.marks || {})[ctx.st?.me];
-  const flipKey = g.last + ':' + g.log.length;
+  const flipKey = g.last + ':' + g.open.filter(Boolean).length; // 뒤집힌 장 수로만 잰다. 기록 줄 수로 재면 암호를 보낼 때 지난 카드가 다시 뒤집힌다
   const dealId = local ? g.seed : ctx.st.code + ':' + ctx.st.round;
   const deal = V.dealt !== dealId && !g.open.some(Boolean);
   V.dealt = dealId;
@@ -607,7 +607,7 @@ function renderGame(ctx) {
           <div class="row">
             ${ended && V.hideOver ? '<button class="btn grow" id="showOver">결과 보기</button>' : ''}
             ${local ? '<button class="btn grow" id="newLocal">새 판</button>' : ''}
-            ${P.end ? '<button class="btn grow" id="endBtn">작전 중단</button>' : ''}
+            ${P.end ? '<button class="btn grow" id="endBtn">게임 끝내기</button>' : ''}
             <button class="btn grow" id="exitBtn">${local ? '처음으로' : '방 나가기'}</button>
           </div>
           ${local ? '<p class="note">위쪽 \'팀장 화면 켜기\'를 누르면 카드 정체가 보여요. 팀원이 안 볼 때만 켜세요. 암호를 보내면 저절로 꺼져요.</p>' : ''}
@@ -716,7 +716,7 @@ function bindGame(ctx) {
   const sb = $('stopBtn'); if (sb) sb.onclick = () => ctx.act('stop');
   const ab = $('autoBonus'); if (ab) ab.onclick = () => ctx.act('penaltyAuto');
   sure('foulBtn', '정말 반칙으로 처리할까요?', () => ctx.act('foul'));
-  sure('endBtn', '정말 중단할까요?', () => send({ t: 'end' }));
+  sure('endBtn', '정말 끝낼까요?', () => send({ t: 'end' }));
   const pk = $('peekBtn'); if (pk) pk.onclick = () => { V.local.peek = !V.local.peek; renderLocal(); };
   sure('newLocal', '정말 새 판?', () => newLocal());
   const al = $('againLocal'); if (al) al.onclick = () => newLocal();

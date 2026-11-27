@@ -236,7 +236,7 @@ export class RoomCore {
       case 'end': {
         if (!host || s.phase !== 'playing') return no('방장이 게임 중에만 끝낼 수 있어요.');
         s.phase = 'lobby'; s.game = null; s.deadline = 0;
-        this.sys('방장이 작전을 중단했어요', now);
+        this.sys('방장이 게임을 끝냈어요', now);
         return { changed: true };
       }
       case 'again': {
