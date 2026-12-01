@@ -466,5 +466,39 @@ b.kill { color: #FF6A5E; }
 .panel.act { min-height: 240px; }
 .banner { min-height: 46px; }
 @media (max-width: 760px) { .banner { min-height: 62px; } }
-.me-role.peek { cursor: pointer; font-family: inherit; color: var(--ink); }
-.me-role.peek.cap { color: #1C1F24; background: var(--gold); border-color: var(--gold); }
+
+/* 한 화면 모드 */
+.lobby-grid.solo .how ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.55; font-size: 14px; }
+.lobby-grid.solo .plist .nm { white-space: normal; font-weight: 500; }
+.lobby-grid.solo .side-col { order: -1; }
+.lobby-grid.solo .seg { flex: none; flex-wrap: nowrap; }
+@media (min-width: 761px) {
+  .lobby-grid.solo { grid-template-columns: 340px minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .lobby-grid.solo .side-col { grid-column: 1; grid-row: 1 / span 2; }
+  .lobby-grid.solo .team-col.R { grid-column: 2; grid-row: 1; }
+  .lobby-grid.solo .team-col.B { grid-column: 3; grid-row: 1; }
+  .lobby-grid.solo .how { grid-column: 2 / span 2; grid-row: 2; }
+}
+@media (min-width: 1040px) {
+  /* 정답을 볼 때 판 다섯 줄이 한눈에 들어오게 화면 높이에 맞춘다 */
+  .game.solo { grid-template-columns: minmax(0, max(520px, calc((100vh - 210px) * 1.43))) 350px; grid-template-rows: auto auto 1fr; justify-content: center; }
+  .game.solo > .board-wrap { grid-row: 1 / span 3; }
+  .game.solo > .keyhold { grid-column: 2; grid-row: 1; }
+  .game.solo > .side { grid-column: 2; grid-row: auto; }
+}
+.keyhold { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 3px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--gold); background: rgba(20,16,6,.82); color: var(--gold); font-family: inherit; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.keyhold small { font-size: 12px; font-weight: 700; letter-spacing: .12em; position: relative; z-index: 1; }
+.keyhold b { font-size: 17px; position: relative; z-index: 1; }
+.keyhold .onn, .keyhold.on .off { display: none; } .keyhold.on .onn { display: block; }
+.keyhold::before { content: ""; position: absolute; inset: 0; background: rgba(216,180,90,.35); transform: scaleX(0); transform-origin: left; }
+.keyhold.arm::before { transform: scaleX(1); transition: transform .2s linear; }
+.keyhold.on { background: var(--gold); color: #1C1F24; }
+.keyhold:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* 암살자 낱말이 어두운 덮개에 묻히지 않게 */
+.key .card.k-A:not(.open) .w { position: relative; z-index: 1; }
+@media (max-width: 760px) {
+  .game.solo { gap: 10px; }
+  .game.solo .banner { min-height: 46px; padding: 6px 12px; }
+  .keyhold { padding: 9px 12px; }
+}
+@media (max-width: 560px) { .lobby-head #localBack { padding-block: 8px; } .lobby-head:has(#localBack) { flex-wrap: nowrap; } .lobby-head:has(#localBack) .eyebrow { letter-spacing: .1em; } #localBack { flex: none; } }

@@ -1,7 +1,7 @@
 // 접선 — 화면. 서버가 판을 결정하고, 화면은 받은 상태(state)를 그리기만 한다.
 // 한 화면 모드에서는 같은 규칙 엔진(engine.js)을 화면 안에서 돌린다.
 import * as E from './engine.js';
-import { parseCustom } from './words.js';
+import { WORDS, parseCustom } from './words.js';
 
 const $ = id => document.getElementById(id);
 const app = $('app'), scene = $('scene'), layer = $('layer');
@@ -20,7 +20,7 @@ const V = {
   st: null, ws: null, code: null, retries: 0, leaving: false, fatal: false, ping: null,
   rooms: [], roomsTimer: null, offset: 0,
   drawer: false, unread: 0, lastChat: 0,
-  local: null, hideOver: false, flipSeen: '', sure: {},
+  local: null, hold: false, hideOver: false, flipSeen: '', sure: {},
   // 알림 방식: on 소리 / vib 진동만 / off 무음. 처음엔 진동(소리는 꺼진 채로 시작)
   sound: ['on', 'vib', 'off'].includes(LS.get('jeopseon.sound')) ? LS.get('jeopseon.sound') : LS.get('jeopseon.mute') === '0' ? 'on' : 'vib',
 };
@@ -189,7 +189,7 @@ function renderTitle() {
   } else if (first) $('kicker').textContent = KICK;
   $('startBtn').onclick = () => renderPick();
   $('rulesBtn').onclick = () => modal(rulesHTML());
-  $('localBtn').onclick = () => startLocal();
+  $('localBtn').onclick = () => openLocal();
 }
 
 /* ───────── 방 고르기 ───────── */
@@ -552,7 +552,7 @@ function renderGame(ctx) {
   } else if (g.phase === 'guess') {
     const h = `「${esc(g.hint.w)} ${g.hint.n}」`;
     const pk = ctx.pickerName();
-    if (P.guess && local) banner = `${h} — 팀원과 상의해 카드를 두 번 누르세요`;
+    if (P.guess && local) banner = `${h} — 상의해서 고르세요 (한 번: 제안, 두 번: 접선)`;
     else if (P.pick) banner = pk ? `${h} — 이번 최종 선택은 당신이에요 (한 번: 제안, 두 번: 접선)` : `${h} — 상의해서 고르세요 (한 번: 제안, 두 번: 접선)`;
     else if (P.guess) banner = `${h} — 카드를 눌러 제안하세요. 최종 선택은 ${esc(pk)} 님`;
     else if (ctx.me && ctx.me.cap && ctx.me.team === g.turn) banner = `${h} — 팀원들이 고르는 중. 표정 관리!`;
@@ -611,8 +611,8 @@ function renderGame(ctx) {
   }
 
   let capPanel = '';
-  if (P.seeKey && !ended) {
-    const t = local ? g.turn : ctx.me.team;
+  if (P.seeKey && !ended && !local) {
+    const t = ctx.me.team;
     const left = g.words.filter((w, i) => !g.open[i] && g.key[i] === t);
     const kill = g.words.find((w, i) => g.key[i] === 'A' && !g.open[i]);
     const foe = g.words.filter((w, i) => !g.open[i] && g.key[i] === E.other(t)).length;
@@ -623,7 +623,7 @@ function renderGame(ctx) {
   const clueList = g.clues.slice().reverse().map(c => `<li><b class="${c.t}">${esc(c.w)} ${c.n}</b><span>${c.hits.length ? esc(c.hits.join(', ')) : '—'}${c.miss ? ` <em>✕ ${esc(c.miss.w)}</em>` : ''}</span></li>`).join('');
   const log = g.log.slice(0, 40).map(l => `<li><span class="who ${l.t}">${E.TEAM[l.t].short}</span><span class="txt">${esc(l.x)}</span></li>`).join('');
   const score = t => `<div class="score ${t} ${!ended && g.turn === t ? 'on' : ''}"><img src="${EMBLEM[t]}" alt=""><div><span class="n">${E.totalOf(g, t) - E.leftOf(g, t)}/${E.totalOf(g, t)}</span><small>${E.TEAM[t].name}${g.first === t ? ' · 선공' : ''}</small></div></div>`;
-  const roleTxt = local ? '한 화면 모드' : !ctx.me || !ctx.me.team ? '관전 중' : `${E.TEAM[ctx.me.team].name} ${ctx.me.cap ? '팀장' : '요원'}`;
+  const roleTxt = local ? '' : !ctx.me || !ctx.me.team ? '관전 중' : `${E.TEAM[ctx.me.team].name} ${ctx.me.cap ? '팀장' : '요원'}`;
   const st = ctx.st;
   const [chatOk, chatWhy] = local ? [false, ''] : chatRule(st);
   const W = ended ? E.TEAM[g.winner] : null;
@@ -645,14 +645,15 @@ function renderGame(ctx) {
       <span class="logo" aria-label="접선"><span class="a">CODE:</span><span class="b">NAME</span></span>
       ${local ? '' : `<span class="code" title="방 코드">${esc(st.code)}</span>`}
       ${score('R')}${score('B')}
-      ${local ? `<button class="me-role peek ${V.local.peek ? 'cap' : ''}" id="peekBtn" aria-pressed="${V.local.peek}">${V.local.peek ? '팀장 화면 끄기' : '팀장 화면 켜기'}</button>` : `<span class="me-role ${ctx.me && ctx.me.cap ? 'cap' : ''}">${esc(roleTxt)}</span>`}
+      ${local ? '<span class="me-role">한 화면 모드</span>' : `<span class="me-role ${ctx.me && ctx.me.cap ? 'cap' : ''}">${esc(roleTxt)}</span>`}
     </div>
-    <div class="game">
+    <div class="game ${local ? 'solo' : ''}">
       <div class="board-wrap ${P.seeKey || ended ? 'key' : ''}">
         <div class="banner ${ended ? g.winner : g.turn}"><span>${banner}</span><span class="t" id="tleft"></span></div>
         ${!local && st.deadline ? '<div class="tbar"><i id="tbar"></i></div>' : ''}
         <div class="board ${locked ? 'locked' : ''} ${deal ? 'deal' : ''}" id="board">${cards}</div>
       </div>
+      ${local && !ended ? holdHTML() : ''}
       <aside class="side">
         <div class="turn ${ended ? g.winner : g.turn}"><img src="${EMBLEM[ended ? g.winner : g.turn]}" alt=""><small>${ended ? '작전 종료' : '현재 작전'}</small><strong>${ended ? W.name + ' 승리' : T.name}</strong><span class="step">${ended ? esc(g.reason) : g.phase === 'hint' ? '암호 정하는 중' : g.phase === 'guess' ? '접선 중' : '보너스 접선'}</span></div>
         ${action}
@@ -670,9 +671,8 @@ function renderGame(ctx) {
             ${ended && V.hideOver ? '<button class="btn grow" id="showOver">결과 보기</button>' : ''}
             ${local ? '<button class="btn grow" id="newLocal">새 판</button>' : ''}
             ${P.end ? '<button class="btn grow" id="endBtn">게임 끝내기</button>' : ''}
-            <button class="btn grow" id="exitBtn">${local ? '처음으로' : '방 나가기'}</button>
+            <button class="btn grow" id="exitBtn">${local ? '대기 화면으로' : '방 나가기'}</button>
           </div>
-          ${local ? '<p class="note">위쪽 \'팀장 화면 켜기\'를 누르면 카드 정체가 보여요. 팀원이 안 볼 때만 켜세요. 암호를 보내면 저절로 꺼져요.</p>' : ''}
           <details class="fold" ${V.logOpen ? 'open' : ''}><summary>작전 일지 (${g.log.length})</summary>${log ? `<ul class="log">${log}</ul>` : '<p class="note">아직 기록이 없어요.</p>'}</details>
         </section>
       </aside>
@@ -689,7 +689,7 @@ function renderGame(ctx) {
 // 판이 끝나면 마지막 카드 연출을 먼저 보여 주고 결과는 잠깐 뒤에
 function holdOver() {
   V.overWait = Date.now() + 1900;
-  setTimeout(() => { play('win'); if (V.screen === 'room') renderRoom(); else if (V.screen === 'local') renderLocal(); }, 1950);
+  setTimeout(() => { if (!V.overWait) return; play('win'); if (V.screen === 'room') renderRoom(); else if (V.screen === 'local') renderLocal(); }, 1950);
 }
 function overHTML(ctx) {
   const g = ctx.g, W = E.TEAM[g.winner];
@@ -708,7 +708,7 @@ function overHTML(ctx) {
     <div class="redact" aria-hidden="true"><i style="width:74px"></i><i style="width:38px"></i><i style="width:120px"></i><i style="width:56px"></i></div>
     <div class="recap">${recap('R')}${recap('B')}</div>
     <div class="row" style="justify-content:center">
-      ${ctx.local ? '<button class="btn go" id="againLocal">새 판</button>' : host ? '<button class="btn go" id="again">한 판 더</button><button class="btn" id="againRot">팀장 돌려서 한 판 더</button>' : '<span class="note">방장이 다음 판을 준비해요.</span>'}
+      ${ctx.local ? '<button class="btn go" id="againLocal">한 판 더</button><button class="btn" id="lobbyLocal">대기 화면으로</button>' : host ? '<button class="btn go" id="again">한 판 더</button><button class="btn" id="againRot">팀장 돌려서 한 판 더</button>' : '<span class="note">방장이 다음 판을 준비해요.</span>'}
       <button class="btn" id="closeOver">판 살펴보기</button>
     </div>
   </div></div>`;
@@ -746,10 +746,10 @@ function sure(id, label, fn) {
 function bindGame(ctx) {
   const { g, P, local } = ctx;
   $('board').onclick = e => {
-    const b = e.target.closest('.card'); if (!b || g.winner) return;
+    const b = e.target.closest('.card'); if (!b || g.winner || V.hold) return; // 정답을 보는 동안에는 카드를 못 누른다
     const i = Number(b.dataset.i);
     if (g.open[i]) return;
-    if (g.phase === 'hint' && P.hint) { $('hintWord')?.focus(); return; }
+    if (g.phase === 'hint' && P.hint) { if (!local) $('hintWord')?.focus(); return; }
     if (!(P.guess || P.penalty) || g.foul) return;
     const marked = local ? V.local.sel === i : (g.marks || {})[ctx.st.me] === i;
     if (!marked || (P.guess && !P.pick)) { // 최종 선택을 맡지 않은 요원은 제안만 켜고 끈다
@@ -786,14 +786,15 @@ function bindGame(ctx) {
   const ab = $('autoBonus'); if (ab) ab.onclick = () => ctx.act('penaltyAuto');
   sure('foulBtn', '정말 반칙으로 처리할까요?', () => ctx.act('foul'));
   sure('endBtn', '정말 끝낼까요?', () => send({ t: 'end' }));
-  const pk = $('peekBtn'); if (pk) pk.onclick = () => { V.local.peek = !V.local.peek; renderLocal(); };
+  bindHold();
   sure('newLocal', '정말 새 판?', () => newLocal());
   const al = $('againLocal'); if (al) al.onclick = () => newLocal();
+  const ll = $('lobbyLocal'); if (ll) ll.onclick = () => openLocal();
   const ag = $('again'); if (ag) ag.onclick = () => send({ t: 'again' });
   const ar = $('againRot'); if (ar) ar.onclick = () => send({ t: 'again', rotate: true });
   const co = $('closeOver'); if (co) co.onclick = () => { V.hideOver = true; local ? renderLocal() : renderRoom(); };
   const so = $('showOver'); if (so) so.onclick = () => { V.hideOver = false; local ? renderLocal() : renderRoom(); };
-  $('exitBtn').onclick = () => { if (local) renderTitle(); else leaveRoom(); };
+  $('exitBtn').onclick = () => { if (local) openLocal(); else leaveRoom(); };
 }
 
 /* 제한 시간 표시: 다시 그리지 않고 글자와 막대만 바꾼다 */
@@ -809,17 +810,110 @@ function tickTimer() {
 setInterval(tickTimer, 250);
 
 /* ───────── 한 화면 모드 ───────── */
-function startLocal() {
-  try { const l = JSON.parse(LS.get('jeopseon.local') || 'null'); if (l && l.g && !l.g.winner) V.local = l; } catch {}
-  if (!V.local) newLocal(true);
-  V.screen = 'local'; V.hideOver = false; V.flipSeen = '';
-  renderLocal();
+// 타이틀 → 대기 화면(설정) → 시작 → 판. 하던 판이 있으면 대기 화면에서 이어 할 수 있다
+const localCfg = () => { if (!V.localCfg) { V.localCfg = { first: '', pack: 'basic', custom: '' }; try { Object.assign(V.localCfg, JSON.parse(LS.get('jeopseon.localCfg') || '{}')); } catch {} } return V.localCfg; };
+const saveLocalCfg = () => LS.set('jeopseon.localCfg', JSON.stringify(V.localCfg));
+function openLocal() {
+  if (!V.local) try { const l = JSON.parse(LS.get('jeopseon.local') || 'null'); if (l && l.g) V.local = { g: l.g, sel: -1 }; } catch {}
+  clearFx(); holdOff(); renderLocalLobby();
 }
-function newLocal(silent) {
-  V.local = { g: E.create(Math.random().toString(36).slice(2)), peek: false, sel: -1 };
-  V.hideOver = false; saveLocal();
-  if (!silent) renderLocal();
+function localNotReady() {
+  const c = localCfg(), n = parseCustom(c.custom).length;
+  if (c.pack === 'custom' && n < 25) return `직접 넣은 낱말이 ${n}개예요. 25개 이상 필요해요.`;
+  if (c.pack === 'mix' && !n) return '섞을 낱말을 하나 이상 넣어 주세요.';
+  return '';
 }
+function renderLocalLobby() {
+  V.screen = 'localLobby'; stopRooms();
+  const c = localCfg();
+  const seg = (k, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button data-lseg="${k}" data-v="${v}" aria-pressed="${c[k] === v}">${l}</button>`).join('')}</div>`;
+  const g = V.local && V.local.g && !V.local.g.winner ? V.local.g : null;
+  const col = t => `<section class="panel team-col ${t}">
+      <div class="team-top"><img src="${EMBLEM[t]}" alt=""><div><span class="eyebrow ${t}">Squad ${t === 'R' ? 'red' : 'blue'}</span><h2 class="t-${t}">${E.TEAM[t].name}</h2><span class="note">팀장 1명 · 요원 1명 이상</span></div></div>
+      <ul class="plist"><li><span class="badge">팀장</span><span class="nm">정답을 보고 암호를 보내요</span></li><li><span class="badge me">요원</span><span class="nm">암호를 듣고 카드를 골라요</span></li></ul>
+    </section>`;
+  paint(`
+    <div class="lobby-head">
+      <div><span class="eyebrow">Briefing room · one screen</span><h1>한 화면으로 하기</h1></div>
+      <button class="btn" id="localBack">처음으로</button>
+    </div>
+    <div class="lobby-grid solo">
+      ${col('R')}${col('B')}
+      <section class="panel how">
+        <h3>이렇게 해요</h3>
+        <ol>
+          <li>두 팀으로 나눠 앉고 팀마다 <b>팀장</b> 한 명을 정해요.</li>
+          <li>팀장은 <b>팀장 전용</b> 버튼을 누르고 있는 동안만 정답을 볼 수 있어요. 손을 떼면 바로 가려져요. 볼 때는 요원들이 고개를 돌려 주세요.</li>
+          <li>차례인 팀장이 암호(단어 하나와 숫자 하나)를 보내면 요원들이 상의해 카드를 두 번 눌러 접선해요.</li>
+        </ol>
+      </section>
+      <div class="side-col">
+        <section class="panel file" data-file="OPS">
+          <h3>작전 준비</h3>
+          <div class="switch"><span><b>선공</b><small>먼저 하면 9명</small></span>${seg('first', [['', '무작위'], ['R', '빨강'], ['B', '파랑']])}</div>
+          <div class="switch" style="flex-wrap:wrap"><span><b>낱말</b><small id="localPackNote"></small></span>${seg('pack', [['basic', '기본'], ['custom', '직접'], ['mix', '섞기']])}</div>
+          ${c.pack !== 'basic' ? `<textarea id="localCustom" class="field" maxlength="3000" aria-label="직접 넣을 낱말" placeholder="낱말을 쉼표나 줄바꿈으로 나눠 넣어 주세요. 예) 우리집, 고양이, 회사 …">${esc(c.custom)}</textarea>` : ''}
+          <button class="btn go big" id="localGo">작전 시작</button>
+          <p class="note" id="localWhy"></p>
+          ${g ? `<button class="btn" id="localCont">하던 판 이어 하기 (${E.TEAM[g.turn].name} 차례)</button>` : ''}
+        </section>
+      </div>
+    </div>`, 'lobby');
+  const status = () => {
+    const k = parseCustom(c.custom).length, w = localNotReady();
+    $('localPackNote').textContent = c.pack === 'basic' ? '기본 낱말 중에서 25개' : c.pack === 'custom' ? `직접 넣은 낱말만 (지금 ${k}개, 25개 이상)` : `직접 넣은 낱말 최대 12개 + 기본 (지금 ${k}개)`;
+    $('localGo').disabled = !!w;
+    $('localWhy').textContent = w || (g ? '시작하면 하던 판은 지워지고 새 카드 25장이 깔려요.' : '시작하면 낱말 카드 25장이 깔려요.');
+  };
+  status();
+  app.querySelectorAll('[data-lseg]').forEach(b => (b.onclick = () => { c[b.dataset.lseg] = b.dataset.v; saveLocalCfg(); renderLocalLobby(); }));
+  const cu = $('localCustom'); if (cu) cu.oninput = () => { c.custom = cu.value.slice(0, 3000); saveLocalCfg(); status(); };
+  $('localBack').onclick = () => renderTitle();
+  $('localGo').onclick = () => newLocal();
+  const ct = $('localCont'); if (ct) ct.onclick = () => enterLocal();
+}
+function enterLocal() { V.hideOver = false; V.overWait = 0; V.flipSeen = ''; scrollTo(0, 0); renderLocal(); }
+function newLocal() {
+  const why = localNotReady(); if (why) { toast(why); return openLocal(); }
+  const c = localCfg(), mine = parseCustom(c.custom);
+  let pool = WORDS;
+  if (c.pack === 'custom') pool = mine;
+  if (c.pack === 'mix') { const own = E.shuffle(mine, Math.random).slice(0, 12); pool = own.concat(E.shuffle(WORDS.filter(w => !own.includes(w)), Math.random).slice(0, 25 - own.length)); }
+  clearFx();
+  V.local = { g: E.create(Math.random().toString(36).slice(2), pool, c.first || undefined), sel: -1 };
+  saveLocal(); enterLocal();
+}
+// 판을 떠나거나 새로 깔 때, 예약해 둔 차례 띠와 결과 창이 뒤늦게 뜨지 않게
+function clearFx() { clearTimeout(V.bandT); V.overWait = 0; }
+
+/* 팀장 전용: 누르고 있는 동안만 정답이 보인다. 판을 다시 그리지 않고 테두리만 켜고 끈다 */
+function holdHTML() {
+  return `<button class="keyhold ${V.hold ? 'on' : ''}" id="holdBtn" type="button" aria-pressed="${V.hold}"><small>팀장 전용</small><b class="off">누르고 있으면 정답 보기</b><b class="onn">손을 떼면 가려져요</b></button>`;
+}
+function setHold(on) {
+  V.hold = on;
+  const w = app.querySelector('.game.solo .board-wrap'); if (w && V.local && !V.local.g.winner) w.classList.toggle('key', on);
+  const b = $('holdBtn'); if (b) { b.classList.toggle('on', on); b.classList.remove('arm'); b.setAttribute('aria-pressed', on); }
+}
+let holdT, holdId = null;
+function holdOn(id) {
+  if (holdId !== null) return;
+  holdId = id; $('holdBtn')?.classList.add('arm');
+  holdT = setTimeout(() => setHold(true), 200); // 스치듯 잘못 누른 것으로는 안 보인다
+}
+function holdOff() { clearTimeout(holdT); holdId = null; setHold(false); }
+function bindHold() {
+  const b = $('holdBtn'); if (!b) return;
+  b.onpointerdown = e => { if (e.button) return; e.preventDefault(); holdOn(e.pointerId); };
+  b.oncontextmenu = e => e.preventDefault();
+  b.onkeydown = e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) holdOn('key'); };
+  b.onkeyup = e => { if (e.key === ' ' || e.key === 'Enter') holdOff(); };
+  b.onblur = () => { if (holdId === 'key') holdOff(); };
+}
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (holdId === e.pointerId) holdOff(); }, true);
+addEventListener('blur', () => holdOff());
+document.addEventListener('visibilitychange', () => { if (document.hidden) holdOff(); });
+
 const saveLocal = () => LS.set('jeopseon.local', JSON.stringify(V.local));
 function localCtx() {
   const g = V.local.g, live = !g.winner;
@@ -828,7 +922,7 @@ function localCtx() {
     P: {
       hint: live && g.phase === 'hint' && !g.pending, waitJudge: false, judge: false,
       guess: live && g.phase === 'guess', pick: live && g.phase === 'guess', penalty: live && g.phase === 'penalty',
-      foul: live && (g.phase === 'hint' || g.phase === 'guess'), seeKey: V.local.peek, end: false, explain: false, vote: false,
+      foul: live && (g.phase === 'hint' || g.phase === 'guess'), seeKey: V.hold, end: false, explain: false, vote: false,
     },
     capName: t => `${E.TEAM[t].name} 팀장`, capMissing: () => false, pickerName: () => '',
     act: (a, x = {}) => {
@@ -843,9 +937,9 @@ function localCtx() {
       else if (a === 'penaltyAuto') r = E.penaltyAuto(g);
       if (r && r.err) return toast(r.err);
       if (r && r.k) onFx('flip:' + r.k, r.k === turn);
-      if (a === 'hint' && r && r.ok) { play('radio'); if (V.local.peek) { V.local.peek = false; toast('암호를 보냈어요. 팀장 화면을 껐어요.'); } }
-      if (g.turnNo !== before && !g.winner) setTimeout(() => band(g.turn), r && r.k ? 1500 : 0);
-      if (g.winner) holdOver();
+      if ((a === 'hint' || a === 'judge') && g.phase === 'guess') play('radio');
+      if (g.turnNo !== before && !g.winner) { clearTimeout(V.bandT); V.bandT = setTimeout(() => { if (V.screen === 'local') band(g.turn); }, r && r.k ? 1500 : 0); }
+      if (g.winner) { holdOff(); holdOver(); }
       V.local.sel = -1; saveLocal(); renderLocal();
     },
   };
