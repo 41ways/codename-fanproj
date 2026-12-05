@@ -133,8 +133,12 @@ function modal(html, onBind) {
 function closeModal() { layer.innerHTML = ''; if (V.drawer) renderDrawer(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal')) closeModal(); });
 
+const VIDEO = 'https://www.youtube.com/watch?v=pPYGAV8MtSM';
+const videoLink = () => `<a class="vlink" href="${VIDEO}" target="_blank" rel="noopener noreferrer"><span class="vplay" aria-hidden="true"></span><span class="vtx"><b>설명 영상 보기</b><small>유튜브 · 새 탭에서 열려요</small></span></a>`;
+
 function rulesHTML() {
   return `<h2>작전 규칙</h2>
+    ${videoLink()}
     <div class="roles">
       <div class="role"><img src="/img/agent-red-1.webp" alt=""><b>빨간 요원</b>빨간 팀이 찾을 카드</div>
       <div class="role"><img src="/img/agent-blue-2.webp" alt=""><b>파란 요원</b>파란 팀이 찾을 카드</div>
@@ -163,7 +167,9 @@ function rulesHTML() {
     </ul>
     <div class="row"><button class="btn go grow" data-close>알겠어요</button></div>`;
 }
-$('helpBtn').onclick = () => modal(rulesHTML());
+// 맨 아래 '알겠어요'에 초점이 가도 창은 맨 위(설명 영상 링크)부터 보이게
+function openRules() { modal(rulesHTML()); const sh = document.querySelector('#modal .sheet'); if (sh) sh.scrollTop = 0; }
+$('helpBtn').onclick = openRules;
 
 /* ───────── 타이틀 ───────── */
 function renderTitle() {
@@ -180,6 +186,7 @@ function renderTitle() {
       <button class="btn big" id="rulesBtn">규칙 보기</button>
       <button class="btn big" id="localBtn">한 화면으로 하기</button>
     </div>
+    ${videoLink()}
     <p class="legal">CODE:NAME은 비영리로 만든 팀 단어 연상 게임입니다. 게임 안의 그림은 모두 AI로 생성했습니다. 문의: gyolno2@naver.com</p>
   </section>`, 'title');
   if (first && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -188,7 +195,7 @@ function renderTitle() {
     setTimeout(() => { const t = setInterval(() => { if (!k.isConnected || i >= KICK.length) { clearInterval(t); if (k.isConnected) k.textContent = KICK; return; } k.innerHTML = esc(KICK.slice(0, ++i)) + '<span class="caret"></span>'; }, 38); }, 500);
   } else if (first) $('kicker').textContent = KICK;
   $('startBtn').onclick = () => renderPick();
-  $('rulesBtn').onclick = () => modal(rulesHTML());
+  $('rulesBtn').onclick = openRules;
   $('localBtn').onclick = () => openLocal();
 }
 

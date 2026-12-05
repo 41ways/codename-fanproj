@@ -6,6 +6,8 @@
 
 **코드** — https://github.com/41ways/codename-fanproj
 
+**설명 영상** — https://www.youtube.com/watch?v=pPYGAV8MtSM (첫 화면과 규칙 창에도 링크가 있다)
+
 ## 화면 흐름
 
 타이틀 → 방 고르기(이름, 새 방, 코드 입장, 열린 방 목록) → 대기실 → 작전판 → 결과(한 판 더)
